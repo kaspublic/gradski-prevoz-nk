@@ -1,0 +1,21 @@
+name: Stajališta iz OpenStreetMap-a (provjera)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/osm_stops.py
+      - .github/workflows/osm-stops.yml
+permissions:
+  contents: write
+jobs:
+  stops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/osm_stops.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/osm_stops.json
+          git diff --cached --quiet || git commit -m "OSM stajališta (automatski)"
+          git pull --rebase -q && git push
