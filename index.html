@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gradski prevoz Nikšić</title>
+<meta name="description" content="Mapa linija 22 i 23 i kad dolazi sljedeći autobus.">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday utility, quiet like a maps app
+   IDEA Google Maps for two bus loops: the map is the page, details only on tap
+   PICTURE full-screen street map with line 22 red, line 23 blue, stops on the street, live (scheduled) buses
+   COLOUR maps palette (land, white roads, blue water, green parks), red and blue lines
+   TYPE Roboto
+   LAYOUT map fills the screen; small title chip top-left, zoom top-right, bottom sheet for stop / timetable */
+:root{color-scheme:light;--ink:#202124;--mute:#5f6368;--rule:#e3e5e8;--soft:#f1f3f4;--c22:#d93025;--c23:#1a5fd6;--acc:#1a73e8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3f1ec;color:var(--ink);font:15px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+.chip{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:#fff;border-radius:24px;padding:6px 8px 6px 14px;box-shadow:0 1px 4px rgba(0,0,0,.25);max-width:calc(100% - 90px)}
+.chip b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb{display:inline-grid;place-items:center;min-width:30px;height:24px;padding:0 6px;border-radius:6px;color:#fff;font-weight:700;font-size:13px;border:0;line-height:1}
+.l22{background:var(--c22)}.l23{background:var(--c23)}
+.chip button.lb{cursor:pointer;min-height:32px;min-width:38px}
+.chip button.off{background:#bdc1c6}
+.zm{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:grid;gap:0;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
+.zm button{width:44px;height:44px;border:0;background:#fff;font-size:22px;cursor:pointer;color:#5f6368}
+.zm button+button{border-top:1px solid var(--rule)}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.18);max-height:62dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:900px){.sheet{left:16px;right:auto;bottom:16px;width:400px;border-radius:16px;max-height:calc(100dvh - 90px)}}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;cursor:pointer;min-height:56px}
+.hd .grab{position:absolute;left:50%;top:6px;width:36px;height:4px;border-radius:2px;background:#dadce0;transform:translateX(-50%)}
+.hd h2{margin:0;font-size:17px;font-weight:500;flex:1;line-height:1.25}
+.hd .sm{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.hd .x{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);font-size:20px;cursor:pointer;flex:none;color:#5f6368}
+.bd{overflow-y:auto;padding:0 16px 14px;overscroll-behavior:contain}
+.ln{padding:10px 0;border-top:1px solid var(--rule)}
+.lh{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+.nx{display:flex;align-items:baseline;gap:10px;margin:4px 0 0;flex-wrap:wrap}
+.big{font-size:34px;font-weight:700;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.big small{font-size:15px;font-weight:500;margin-left:2px}
+.at{font-size:17px;font-weight:500;white-space:nowrap}
+.then{color:var(--mute);font-size:14px}.then b{color:var(--ink);font-weight:500}
+.nb{margin:10px 0 6px;padding:14px 16px;border-radius:14px;background:var(--tint);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 12px}
+.nb .k{grid-column:1/-1;font-size:13px;color:var(--mute);font-weight:500}
+.nb .tm{font-size:44px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nb .cd{grid-column:1/-1;font-size:17px;color:var(--lc2);font-weight:500;font-variant-numeric:tabular-nums;margin-top:6px}
+.nb .cd b{font-size:20px;font-weight:700}
+.dir{font-size:14px;color:var(--mute);margin:2px 0 4px}.dir b{color:var(--ink);font-weight:500}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;max-width:88vw;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.zm svg{width:22px;height:22px;display:block;margin:auto}
+details{border-top:1px solid var(--rule)}
+details>summary{list-style:none;cursor:pointer;min-height:46px;display:flex;align-items:center;gap:8px;font-weight:500}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid #80868b;border-bottom:2px solid #80868b;transform:rotate(45deg);margin-right:6px}
+details[open]>summary::after{transform:rotate(-135deg)}
+details.in{border-top:0}details.in>summary{min-height:34px;font-weight:400;color:var(--mute);font-size:14px}
+.times{display:flex;flex-wrap:wrap;gap:2px 12px;padding:0 0 8px;font-variant-numeric:tabular-nums}
+.times .p{color:#9aa0a6}.times .n{font-weight:700}
+label.f{display:block;font-size:13px;color:var(--mute);margin:6px 0 3px}
+select,input[type=time]{width:100%;min-height:44px;border:1px solid #dadce0;border-radius:8px;background:#fff;padding:0 10px;font-size:16px}
+.row{display:flex;gap:8px;align-items:end}.row>div{flex:1}
+.sw{width:44px;height:44px;border:1px solid #dadce0;border-radius:8px;background:#fff;cursor:pointer;flex:none;font-size:18px}
+.opt{padding:8px 0;border-top:1px dashed var(--rule)}
+.opt .t{font-weight:700;font-size:17px}.opt .m{color:var(--mute);font-size:13px}
+.leg{display:flex;gap:6px;align-items:flex-start;font-size:14px;margin-top:3px}.leg .lb{flex:none;transform:scale(.9)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.seg button{min-height:38px;padding:0 12px;border-radius:18px;border:1px solid #dadce0;background:#fff;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:#e8f0fe;border-color:#d2e3fc;color:#1967d2;font-weight:500}
+ol.st{list-style:none;margin:4px 0 8px;padding:0}
+ol.st li{display:grid;grid-template-columns:3em 14px minmax(0,1fr);gap:10px;align-items:center;min-height:34px;cursor:pointer;font-size:14px}
+ol.st .t{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+ol.st .d{position:relative;height:34px}
+ol.st .d::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;background:var(--lc)}
+ol.st li:first-child .d::before{top:50%}ol.st li:last-child .d::before{bottom:50%}
+ol.st .d::after{content:"";position:absolute;left:0;top:calc(50% - 7px);width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--lc);box-sizing:border-box}
+ol.st li.done{color:#9aa0a6}ol.st li.here .d::after{background:var(--lc)}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.deps{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
+.deps button{flex:none;min-height:34px;padding:0 10px;border-radius:17px;border:1px solid #dadce0;background:#fff;cursor:pointer;font-variant-numeric:tabular-nums;font-size:14px}
+.deps button.past{color:#9aa0a6}.deps button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.attr{position:fixed;right:4px;bottom:calc(env(safe-area-inset-bottom) + 76px);font-size:10px;color:#70757a;background:rgba(255,255,255,.7);padding:1px 4px;border-radius:3px;pointer-events:none}
+@media(min-width:900px){.attr{bottom:4px}}
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Mapa gradskog prevoza Nikšić. Dodirni stanicu za polaske."></canvas>
+<div class="chip"><b>Gradski prevoz Nikšić</b><button class="lb l22" id="t22" aria-pressed="true" aria-label="Prikaži liniju 22">22</button><button class="lb l23" id="t23" aria-pressed="true" aria-label="Prikaži liniju 23">23</button></div>
+<div class="zm"><button id="zIn" aria-label="Uvećaj">+</button><button id="zOut" aria-label="Umanji">−</button><button id="zFit" aria-label="Prikaži obje linije"><svg viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zLoc" aria-label="Moja lokacija" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#1a73e8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button></div>
+<div class="attr">© OpenStreetMap</div>
+<section class="sheet" id="sheet" aria-live="polite">
+  <div class="hd" id="hd"><span class="grab"></span><h2 id="ttl"></h2><button class="x" id="x" aria-label="Zatvori" hidden>×</button></div>
+  <div class="bd" id="bd" hidden></div>
+</section>
+
+<script type="text/plain" id="base">#names 3893 1761884999
+Studenička I|Hercegovački put|Sava Stanojevića|Plužine - Nikšić|Vuka Karadžića|Put Humci - Rubeža|Bistrička|Obreška|Budoška|Studenička II|Brija|Studenička|Miloša Crnjanskog|Mostainjska|Podgoročki put|Bulevar 13. jul|Vuka Mićunovića|Gojka Garčevića|Njegoševa|Lazara Sočice|Marka Miljanova|Stojana Kovačevića|Dinastije Vojislavljević|Meander I|Vuka Karadžića I|Ivana Milutinovića|Mrkošnica II|Vuka Lopušine|Voja Deretića|Mušovina|Vučedolska|Trg Šaka Petrovića|Trg Save Kovačevića|Dinastije Balšića|Mrkošnica III|Đura Salaja|Vita Nikolića|Trebješka|Vasilija Pejovića|Nikole Đurkovića|Baja Sekulića|Maša Jelića|Sima Šobajića|Branka Deletića|Vojvode Grdana|Joke Baletić|Vojvode Maksima Bacovića|Akademika Branka Pavićevića|Milovana Pekovića|Ljuba Čupića|Buda Tomovića|Put pored Gračnice|Partizanski put|Radosava Milića|Janka Vukotića|Stara Varoš III|Krsta Kostića|Alekse Popovića|Đura Roganovića|Nikšićki partizanski odred|Rastoci I|Stara Varoš|Vojvode Mirka Petrovića - Njegoša|Štrosmajerova|Gavrila Principa|Peka Pavlovića|Stara Varoš II|Dr Nika Miljanića|Meander II|Narodnih heroja|Radoja Dakića|Dr Josipa Sladea|Trg Slobode|Manastirska|Vardarska|Novice Cerovića|Pete Proleterske brigade|Dragice Pravice|Kosovska|Skadarska|Jovana Cvijića|Nikole Tesle|Serdara Šćepana|Baja Pivljanina|Novaka Ramova|Karađorđeva|Šetalište Ćana Koprivice|Dragovolučka|Bistrička X|Živka Nikolića|Široka ulica|Bistrička 4|Bistrička 6|Bistrička VIII|Nikca od Rovina|Serdara Jole Piletića|Druga Dalmatinska|Danila Bojovića|Josipa Broza Tita|Crnogorska Komita|Petra Lubarde|Narodnog fronta I|Put pored Bistrice|Crnogorsko - mađarskog prijateljstva|Put pored Bistrice V|Radojice Mijuškovića|Džavida Tuzovića|Nikca od Rovina I|Nikca od Rovina III|Nikca od Rovina II|Puniše Lalatovića|Trg Nikca od Rovina|Put pored Bistrice VII|Boška Martinovića|Marka Biljurića|Dinastije Crnojevića|Dimitrija Bulajića|Put pored Bistrice III|Bistrička XVII|Danila Perovića|Braće Maksimović|Akademika Jevta Milovića|Zetska|Centralna|Glibavačka|Obala Bistrice VI|Obala Bistrice V|Obala Bistrice VII|Obala Bistrice|1. maj|Zetska I|Put pored Bistrice II|Glibavačka I|Obala Bistrice I|Lovćenska|Lovćenska I|Bistrička XII|Dragovolučka III|Tovićka|Dragovolučka XVIII|Dragovolučka V|Dragovolučka XVI|Dragovolučka XX|Glibavačka II|Glibavačka VI|Obala Bistrice III|Hajdučka|Hajdučka III|Obala Bistrice II|Dragovolučka XIV|Obala Bistrice IV|Glibavačka III|Centralna I|Glibavačka IV|Hajdučka I|Đoka Banjanina|Narodnog fronta|Svještenika - partizana|Obrena Perišića|Marka Vujovića|Veselina Maslaše|Jele Andrijašević|Alekse Backovića|VI crnogorske brigade|Braće Lješković|Voja Samardžića|Andrije Kovačevića|Beogradska|Braće Vušovića|Integralovo naselje I|Ulica 79|Žrtava bombardovanja 1944. godine|Ulica 49|Ulica 45|Integralovo naselje II|Narodne Omladine|18 Septembra|Rifata Burdževića|Ulica 43|Velimira Jakića|Baja Rančevića|Ratka Vujovića Čoče|Pavla Kovačevića|Milice Vučinić|Ul. 1877. godine|Relejska|Dragovolučka II|Bistrička XXII|Bistrička IV|Braće Radulović|Bistrica I|Jakova Ostojića|Žarka Zrenjanina|Relejska II|Ilije Milovića|Mirka Bulajića|Borislava Pekića|Mojkovačkih Ratnika|Rada Kneževića|Braće Samardzić|Save Burića|Sava Burića|Vojvode Ilije|Mila Kilibarde|Ulica 21|Bistrička XV|Boška Jankovića|Mata Antunovića|Bistričko naselje|Milana Papića|Bistrička II|Jovana Kovačevića|Petra Komnenića|Ulica Jasenovačkih žrtava|Buda Tomovića II|Buda Tomovića IV|Naselje Željezare I|Oštrovac|Buda Tomovića III|Bistrička I|Bistrička XX|143|Žikice Jovanovića - Španca|Sedme crnogorske brigade|Bistrička XIII/5|Bistrička XIII|Bistrička IX|Bistrička V|Bistrička III|Bistrička VII|Jakova Ostojica|Bistrička XIII/1|Bistrička XIII/2|Bistrička XIII/3|Bistrička XIII/4|144|141|Bistrička XI|Humci|Bistrička XIV|Bistrička XVI|Dragovolučka X|Dragovolučka VI|Dragovolučka VIII|Dragovolučka IV|Dragovolučka XII|Relejska III|Durmitorska|Hajdučka V|Kamenička|Relejska I
+#roads 27358 2445233583
+R - }|cdGcwmrBdAyFd@sETqDLeDMcIIgAi@_DSqBiAgF[mBOi@Y[_@Q}@IKc@OqBF}AG_B
+U 0 {oadGg{nrBfBzA!vAdCn@fGj@xFmF`CkAtC_C!mBAiG
+V - ym`dGilorBDo@~B}D`AnA
+U - y`bdGs|mrB]{@eAP
+V - yuadGagnrBkDIITBrEdDTJuF
+R - ssadG{|nrBZ]`@wCP_@r@eAr@kBp@E
+R - {oadGg{nrB~@Cl@u@Cg@Qs@[]Gg@
+R - qradGkmnrB]JcA?k@Xw@RQIB[x@oBTUn@CzA^BTK~@
+V - }{adGq}nrBNqAAeB{CC
+V - sgadGg_orB{@nAgAVe@G
+V - aabdGc~nrBRcB@eA
+R - khadGminrBiBS}AAwBJsBXgEReAQ_Cs@_JqBaBo@
+V - a|bdGicorBaA`BSJsIl@kCQuAy@q@s@YyA
+V - yrcdGgeorBzAuJrDR`Bl@r@_@
+U 0 ksbdGmynrB~C{ArCcBVAdOrAzA_@v@Pt@n@rAP
+R - {xcdGcknrBhGtEtCpCALa@`A
+R - sycdGeenrBzClCxCzCFh@|@jA
+R - gwbdGsnnrBJj@f@d@?`@INyAL
+S - adcdG}qorBJuA
+P 1 adcdG}qorB[uA
+U - }cbdG}}mrB_KlC
+V - wgbdGginrBbBZDVYRoAgA
+R - iradGelnrBBt@EV
+V - wgbdGginrBaCaB
+V - aecdGmmnrBq@pGMFcBk@MM?]!eCZg@lBb@
+V - ugbdG_nnrBjCh@
+V - s`cdG_mnrBs@rJ
+R - mkbdGomnrBw@hECpK
+P - cqbdG_inrB?sA
+R - cqbdG{onrBmMzA}BAoAQkCk@wC{A{AaAkDoCo@_A
+R - uybdGgsmrB~@aEtBaHVF
+R - ujbdGizmrBA`AILyAO}@WCM
+R - gybdGstmrBiDcD
+R - exbdGwwmrBoDiC
+P - iqbdGmtmrB?}C
+P - iqbdGkymrB@qB
+P - gqbdGe_nrBNw@
+R - yrbdGmsmrBi@Sg@?kBcA
+R - gtbdGewmrBp@q@j@S
+P - arbdGsanrBLR
+P - ypbdGgcnrBImA
+P - cqbdGuenrBMlA
+R - _tbdGkbnrB`AgC
+P - sqbdG_anrBJx@
+P - gqbdG}|mrB?gA
+R - imbdGcbnrBs@@
+R - }nbdGabnrBo@W
+R - mpbdGkanrBn@U
+P - mpbdGkanrBDWEU
+P - mpbdGybnrBKM
+P - wpbdG}`nrBHM
+P - sqbdG_anrBZ@
+P - _rbdGwbnrBAb@
+P - qqbdGgcnrBMN
+P - ypbdGgcnrBW?
+P - cqbdGuenrB?iB
+P - kqbdGasnrBOwA]oA
+P 1 yrbdGixnrB_@_Ak@_A_E_EaBsBkA{BgA}C
+V - gvbdG}nnrBJS~@Ul@ALR
+V - adcdG}qorBu@VFnAzA`G
+V - iecdG__orB?wAMi@c@_@
+V - ogcdGsoorBr@fD_@hE
+V - {|bdGgborBwDkCiEiB
+R - a|bdGicorB!u@!uAnAcC^E
+P - cqbdG{onrBGeB
+V - }sbdGk`orB`@|B^XL^
+V - akbdGq~nrB]wBaAOqADId@LHxBq@
+P 1 {bcdGwnorBQm@
+P 1 mccdGeporBSw@
+P - cqbdGsknrB?gC
+R 2 isedGwtnrBx@vBXR`@AfBk@TFPV?v@e@jBKzAWhACjEDhBF^T!z@Z~@~@DZCT
+U - {dfdGmumrBn@qDl@}ArFqJ
+R - }|cdGcwmrBy@o@Fe@COyDiD
+R - }zcdGg~mrBeBi@oD_D
+R - wzcdG}~mrBjDpE
+R - mxcdGowmrBU`A
+R - s{cdGs{mrBwBkB
+V - mzcdGw`nrBcDiC
+V - eycdGyhnrB|DtD
+R - qhddGuwmrB[q@WMo@}@kAiCi@z@
+R - qcddGowmrBeCsDaAkAaA{@g@?]l@
+R - wfddGgsorBs@Pk@@w@YKDA~Ak@`CE`B
+R - qbddG_sorBeCGKZAf@R|@FjAKdBQRIZNt@
+R - mvddGk_orBpDnBXBb@o@Ny@JOjAR?{@Ie@]w@
+R - kwcdGmxnrBo@^
+R - oxcdGwonrBu@YgEcC
+R - weddGoonrB}@J
+R - ugddG{rnrBPAVL!v@
+R - efddGktnrBaAUiBkA_@s@E[B]
+R - gdddGsmnrBe@xAGD[I
+V - egddGcqorB}AjBUv@
+T 3 }bedGwdqrBa@R{@ESOs@yAs@k@mC_AyAYqHBeLvA
+R - ukddG}~nrBlBbDd@|BZn@v@!i@pBFXf@l@nEbDdC|A
+T 2 {hedGkkorBZaCjAoCZeA|DuSv@qG@yAQgB
+R - ggddGmyorB@p@Mj@?j@Zz@
+R - soedGmpnrBGz@Oh@eC`D]R_BBQGg@y@
+R - cycdGkinrBiCgB
+P - k{ddGomorBbFkF
+P - }~edGainrBjCiC
+P - khfdG__nrB~@qAlFoF
+U - izedGoinrBdC}DlA}C
+V - cvddGasorBq@kANgBUk@V_Du@]
+R - kpedGgmnrBVr@?j@
+R - cmedGy{mrBa@MuAiBWIGDU~BLbACTMl@KH
+R - qoedGesmrBw@a@MUWaB
+R - qhedG_xmrB~@e@h@iANOjBB!WR}@Gc@AqARoA
+R 2 oiedG}forBE|@KVWZ{An@cAdCKr@LdA
+T - udedGsforBi@c@g@Q
+T - ecedGceorB]e@
+S - {aedGoforBgAD
+T - udedGsforB!bA
+T - ciedG_iorBJPn@B
+T - }gedG{horB]oA
+R - }medGqaorBk@q@{@a@a@Be@r@cAQ
+R - gaedGctnrB[oBHgBGqB!oDBoA
+R - cnedGcqnrBBwB!kCXWPCVLf@f@
+R - mhedGumorBwCk@o@k@k@E
+R - ciedG_iorBkEm@GBCV
+V - iaedGownrBfA`CNtBVH^]
+P - wpedGkwnrB`IaI
+P - odedGscorBV[
+P - {aedGoforBjBuB
+P - {aedGoforBi@j@
+R - oiedG}forBJaA
+R - ciedG_iorBGHCv@
+T - }gedG{horBe@C
+T - ciedG_iorBFkA
+P - qzedGkmnrBrBuB
+R - i_edGiiorBB^EJc@f@
+R - o`edGuforBi@XqAxAWxCk@V
+P - ufedGmaorBdAeA
+P - o~ddGejorBbBiB
+P - usedGktnrB|A_B
+P - }vedGaqnrBfBiB
+R - {~ddGk}nrBr@y@DSCaA
+P - ecedGceorBQR
+T - cdedGiforBQI
+T - ggedGihorBUQ
+R - usedGktnrBoAk@w@Bu@n@Sh@
+V - e}ddG{aorBjAZClA
+R - o`edGuforB|AVFTBjB
+T 4 eqadGkrzrBD~i@|B~`@
+R 5 wzbdGoszrB@zCq@fT
+R 6 _hcdG_cxrBi@z@{@p@Sp@YvQJvBJ^lBlD`A`AZf@Lf@T`Ce@bFHbCSbDQx@uAvBMb@@xBEt@P|B|@`Eh@dAvAjAR^Lf@Z`FMrB_@|AI|@@xF
+U - _dedGumwrB[Oi@Bk@{@{Aq@QDk@x@a@XSEGKc@cBS{AEqBB]`@oAV}Al@gANoAAa@IKkAg@g@ByAQeDiFo@q@[AyBVYCqBZ}@Z_@I]a@uAOKQ
+U - qjfdGmayrBNg@D_CM}@Si@
+T 4 wjadGurwrBvBn_@fApOhD|m@
+R 7 mi_dGe}srBjBy@p@F
+R 8 sk_dGsasrBv@k@ZG`CnC
+R 9 gp_dGq_qrBbA@rB[f@NrAYV@~@dA
+R a el_dGkzqrBz@~AZBPo@T?dAr@l@nATL
+V - kg_dG_crrBk@EiC}@
+V - cd_dGk{qrBQoBBgDF?
+S - uk_dGqhrrBnAd@LRBVGZg@P
+S - cj_dGqdrrBr@D|Bk@
+R b ml_dGqgrrBSlAEjABfARjDZ|A]xAq@f@Yb@Af@JlAIbA_@tBA|DMx@DdAURu@Jg@jAQRq@Za@`@
+P - as`dGcjrrBaKvAqBh@uAn@eCdBqIhIsCzBqDxBsLjG}AfAmBzBm@fAm@xAi@vBoBbLoApD
+S c cj_dGqdrrBe@[U_@Qq@Aq@
+V - ad_dGevprBoAmGAaA
+V - e{_dG_aprBa@CkAtA
+R b ow_dG_yprBe@l@U~@Cv@FdFHv@Wz@ObBWt@AtA[rA
+S - {e_dGwfrrBqBiB_@q@YgA
+P - km_dGairrBw@Q
+P - }k_dGuhrrBm@K
+S - cl_dG_nrrBWv@i@h@e@JcBE
+R d qn_dGeprrB}@_BYuASsC_@uB@yC
+R - uq_dGqxrrBrDK
+S e yk_dGwcsrBA]
+S - gk_dG{mrrBMMMH
+R - {r_dGedsrB~E[
+S - gk_dG{mrrBKcA?kA
+P - {e_dGwfrrByDy@
+P - ke_dGsfrrBOC
+S c sl_dGqirrBNmC
+S c cl_dG_nrrBNkC
+S c sk_dGkrrrBVgG]cH
+P - uk_dGqhrrBGC
+P - co_dGsirrBkBc@
+R - mh_dGkdsrBNcAKqB
+S - qj_dGyttrBB!JLN?LK
+R - cd_dGyxsrBs@jAkAxAM?{@[
+S - aj_dGmstrBXj@
+U - cj_dGuvtrBCd@
+U - oi_dGsutrBSa@
+T f {g_dGgutrBe@@
+S - gi_dGartrBBw@
+T f }h_dGqttrB`@U
+S - gj_dGoutrBIT
+S - ai_dGeutrBMM
+S f qj_dGyttrBqBx@
+S e oi_dGsutrBWB
+S - }h_dGqttrBCS
+S - ci_dGystrBDW
+S c sh_dGeotrBS{A
+S f }m_dGqrtrBnBi@
+V - kg_dGgptrBNfI`@Hn@Q
+R - qn_dGausrBHyARaAlBqA
+S f cn_dG_strB}Ap@
+S f ws_dGgotrBxDiB
+S c {k_dGudsrBBcF`AcLLaJ^aF?}@KeA
+S g gw`dGwusrBQVmH`F
+R h _u`dGossrBnChJ
+V - cs`dGunsrBhAq@hBf@bApC
+R i ey`dGkwsrBkEkA
+R j q_adGwysrBrC{F
+R k g~`dGcitrBHIrAQdGe@
+R l y|adGmxrrBLNN@dGYhFiBbAS|DWd@J~@GbDiAlAy@tAg@hAmA`CcB
+R m mk_dGi`srBgAp@_@@iCScA[eCSuAWkBgB}AaAMAaA`@sAnA
+V - up`dGcxtrBg@r@Oj@NdDIpA
+R n g|`dGaqsrBn@~BEh@UFg@e@o@T
+R o m_adGurtrB~Bq@
+R - uy`dGaxtrBQNs@L
+R o m{`dGgttrBRBDGM}A
+R o }}`dGsztrBd@EHF^hE
+R - qo_dGgtsrBa@fG
+W - _e`dGuaurBkCjH{BjFu@vA
+R d {r_dG_dsrB?eDHyDNqAN_@pEoDVw@@uAVU
+R - mx`dGyrrrBoC~B
+R m _`adG{trrB]_ABi@VYv@[jA_ABQEcB
+V - op`dGultrBXy@~@sAZqBIs@S][UsASw@qAQcFx@iC
+T p g~`dGcitrBrFjP
+S g ejadGsfsrB|OsK
+R q ql`dGuusrBIz@Hj@!!zAn@ELs@NDjA
+R - {r_dGsesrBu@aCAyC
+P - or_dGwjrrBiAS
+V - {t_dG}ttrBjEoH
+R - k|`dGm_srBWaAH{C
+R r obadGa}rrBPmD~A_AtBeBBMEgB
+U s cj_dGuvtrBQsA
+S f aq_dGmqtrByAr@
+V - ws_dGgotrBt@bD
+R - yp_dGgtrrBqAn@y@M
+R q qe`dGymsrBw@s@m@Q
+V - mk_dGwnsrByCJ
+R - {q_dGarsrBY@[Nc@d@
+R m c{`dGsxrrBk@PoBdB
+R - ka`dG{qsrBqClCQHc@G[`@[@
+V - up`dGcxtrBFRIfBFXXLTELU
+R m yf`dGoyrrBSJw@FaCxAYCc@i@]FiGlC
+R m mg`dGkcsrBRzH
+R m mx`dGyrrrBuAyD
+R - kj`dGulsrBVEFZGJeD`C[?YS
+V - u}_dGgcsrBWxAS!{A`@@b@NFp@KJ[
+V r us`dGgmsrBoAt@j@hB
+R - }x`dGsasrBIu@q@AEKB_BOY
+R - yf`dGoyrrBtBY|AD
+P - k~_dGylrrBeCCqCL}JjA
+P - yt_dGkkrrB{C_@uCM
+V r ev`dGqksrBkAGuAf@
+R - mp`dGawrrB]qE
+R - g}_dGmfsrB!u@Ai@
+R t mg`dGkcsrBUVuGxC_ANoBHyCjC
+R u }q`dGcitrByBhP
+V - }n`dGentrBf@FdBbB
+R v cs`dGektrBd@`At@]@oAaAY[dA
+S w cv`dGotsrBXINe@Gg@]S[LMf@Lf@VL
+R x sm`dG_|srBXx@ANo@bBx@Z
+R - yz`dGcttrBXhD
+R - oz`dGsrtrBb@CNnBCHs@PWb@E!FhA
+R x ql`dGuusrBbAHfDtA^Bl@Gj@!
+R y qe`dGcbtrBnAzDRNJT^zATTZx@?ZO^k@|@
+R z ks`dG}btrBqFh@
+S f ii`dGg_trBrHgF
+V - m}_dG_gtrB`@bCWXg@tA]|A
+S - _}_dGqgtrB@e@MSSCQNE`@NZX@LQ
+V - gy_dGektrBdAtFYZoCG
+V - {t_dG}ttrBBzAZfA
+V - ub`dGa}srBr@i@_AqD
+V - u|_dGmltrBmFzDFb@
+V - u|_dGmltrBSWgFlDLd@
+V - a``dGcktrBXfAsClB
+V - i}_dGemtrBJgCGc@Y]yDvC_AxCVbAN@
+S f w~_dGehtrBMTgHzE
+V - es`dGkrsrBx@o@Y{A
+S f {s_dGyotrB{A~@
+V - yt_dGcotrB_@KaAl@Kj@
+S f wv_dGymtrBuA|@
+S f iv_dGkmtrBpA{@
+S f gy_dGektrB|AeA
+S f my_dG{ktrBs@d@
+S f a{_dGujtrBiAh@
+S f yz_dGajtrBp@c@
+S f {|_dG}gtrBTa@j@a@
+S f u_`dGoftrBh@U
+S f ok`dGq}srBdAu@
+S f sm`dG_|srBbAq@
+S f }q`dGwxsrBt@i@
+S f {m`dGq|srBiEvCc@F
+S f gp`dGazsrBrA}@
+S f yt`dGmvsrBzAiA
+S g gy`dGgssrBjAu@
+V - sr`dGqftrBa@Ig@b@cCRK^
+V - {t`dG}{srBeAU_@gA
+V - sx`dGeetrBLm@z@KZj@
+S f mh`dGs`trBmD`C
+V - mj`dGkusrBjA_Ab@L
+V x yl`dG_zsrBVKhB}B
+R - o_`dGuusrBX?bAk@l@m@hDeC
+R - ud_dGmjurBVfA
+U s uj_dGiytrBOeA
+W 10 ke_dGu|urBPY
+U 11 }c_dGekurBoE~D_@p@Qv@At@ZtC
+V - kq_dGu`urBTaAOe@a@A]l@
+U - _l_dG{aurBKDcAfB
+V - sk_dGw}trB|Bu@
+V - wq`dGqfurBf@mDZqANMTBv@z@h@DdBo@^k@fAI`Bk@pB@nAu@`@AnBf@lAK!Yx@uBAUM?cApAe@VwAMsAy@sADk@e@e@kAe@uCm@[eB[a@a@e@p@
+R s sk_dGw}trBg@Bs@YoA{@mBoBk@]gAAwD^q@!}@z@_@De@CsOmE]AmKzA
+W 10 _e`dGuaurBl@_BtAoC~AcB|@e@j@^l@|@l@`@fCRVKbD{EdGqK
+R 12 iaadGmgvrB~Ca@
+R 13 {_adGy{urBhEg@
+R 14 g_adGyvurBxEs@
+R o o`adGi|trB~Dm@
+R 15 _badGolvrBzDe@
+R 16 ecadGwvvrB`Fk@
+R 17 wdadGsavrBpH{@L!
+R 18 mz`dGmdwrBE^e@bAM@oGgIWGOsA[AKKu@_AOa@
+R 19 _y`dG}gwrBsKqNo@M
+R 1a mz`dGmdwrBeJcL
+R 1b ihadGe}vrBfK{R
+V - m_adGslurBbF}@
+R 1c ybadGepurBdC]xDS
+V - yt`dGmgurBf@dD
+R o y{`dG{eurBbAxL
+R 1c yx`dGwqurBj@?HFn@zAXtD?n@
+V - sd`dGu_vrB]tAGrAKJ
+V - sa`dG_`urBrFlA
+V - ua`dG}`urBHnD
+V - y{`dG{eurBUoDDQ
+V - g{_dGixtrBZ}Au@}A
+R - _i_dG}eyrBUsA{@cD
+R - qf_dGafyrB}AsG
+R - kd_dGmkyrBoBsG
+R 1d ew`dG}jwrBuJyMEe@b@{@
+R 1e mnadGapxrBb@s@PAzARdHApC!
+U 1f wjadGskzrB@bLF~APlBj@lCjAnDvD`K~@lBt@|@h@^jAb@p@Dn!|HhCP`GQxG]
+U 1d ohadG}`xrBtHMhCR
+R - ys`dGs`yrB!i@p@OxAh@|COvBb@XAbDkBv@IrDF`Ga@dC?~B]~AB
+U - }aadGy|wrBZXf@P`EbD
+R - {m`dGufxrBCwAN]fAgAJ{Bj@eD
+R - {r`dG}ayrBa@oAmACYUuCcHOm@iA_IUwDAaB
+R - wz`dG{rxrBXX`ATd@bA
+R - g_adGksxrBBa@HWx@oA`@eAPy@
+R 1e c|`dGgpxrBj@sAhBoFh@{@
+V - q|`dGqpyrBTgF
+R - c|`dGgpxrB^VvAbBjBn@bFdC
+V - qy`dGw|wrB[s@NiFjAC
+V - mz`dGe`xrBx@DFQESy@G
+R - ay_dGipxrBsAdB{I`FqA^U?u@KkAg@
+R - wv`dGyqwrBsAbC
+R - cv`dGg|xrBhAkC
+R - c~_dGgdyrBFe@!_A^[dAA~@Yp@C
+R - ir`dGibyrBVaDZDxAx@XMfByBNE`AGnAh@
+R - ou`dGwyxrB@J`@b@@LeApB
+T 1g ynbdGukrrBY@oiAt!aBvAqBbC
+P - mhcdG{|orBuF?
+S - ihcdG_dprBsCjE[LiAH
+R 1h upcdGk~qrBtA`KXt@@f@
+R 1i sdcdGccrrBQbBq@bBc@n@yT|GIA
+R - c_cdG_}prBWm@m@m@iB]QROf@ArA
+R 1j k|adG}wrrBa@!AN^nAhCnGXzA@jAF^
+V - emcdGw_rrBs@yE
+R 1k kbcdGo`srBm@fWRpC
+V - sgcdGmgrrBNhD
+R 1 eecdG_kprBo@DqAfAK!Q~BQh@W!SHaA@a@v@
+R - wecdGi|prB]XwDdBUG{AeA
+S 1 u_cdGo{prBp@iC
+S 1 y|bdGocqrBzK}`@
+R - czbdGidrrBvBc@!W!i@JgA
+R - akbdGgfrrBl@WJVCHgBbAGE]aA
+R - embdG{jrrB`@h@l@jC
+R - _wadGcerrBxBw@OeAVI
+V - acbdGizqrBPiCKa@kE`Bg@Y{A|@[GiAgC_@c@
+P - {bcdGs~orBuAb@
+S - mhcdG{|orBg@SS[Ci@Le@
+S - uccdGstorBvCcL
+P - ifcdGu~orBAgA
+S 1 eecdG_kprBjAiGbAsD
+P - mgcdG_}orB_@B
+P - qecdGo}orB{@N
+S - qecdGo}orBlAFVRJn@Qz@
+S - gccdGeworBa@Hg@[
+S - gccdGeworBQj@c@d@
+S - wecdGqhprBa@fAo@hA
+S - _icdGkbprB^e@t@I
+S - }dcdGstorBVFNG
+P 1 }dcdGstorBScB
+S - _icdGkbprBVIRBf@r@
+V - e_cdGq{prBxC|F
+P 1 cfcdGw{orBE}A
+P - i}bdGadprBs@hA
+P 1 qecdGwworBQ_C
+S 1 gfcdGkdprBNeC
+P - kfcdG}`prB?q@
+S - gfcdGkdprB_@Ea@P
+P - o|bdGkeprBYh@
+P - kfcdGobprB@k@
+S - wecdGqhprBPmA
+S 1 u`cdG}xprB^qA
+S - _jcdG{`prB^o@
+S - ifcdG{cprB@O
+P - }~bdGwaprB_Az@}@f@
+S - qbcdGgyorBU`A
+V - ctbdG{pprBuBmA
+V - wecdGi|prBEvAmBp@
+R 1l ogcdGu{qrBrAzJa@rA@rD
+R 1m e_cdGavqrBEp@JVRBd@aAiBaN
+R 1n q`cdGuoqrBIO_BkLi@mA
+R 1o emcdGw_rrB`@bE
+R - gacdGyqqrBcB~@O?
+R 1o ukcdGwyqrBh@xCHpG
+S 1 c~bdGy_qrBh@uB
+R - }~bdGm}qrBdBz@NAPUf@wBUgC
+R - mwbdGcerrBAz@Mh@Bh@IJi@D
+R - czbdGidrrBcA`@q@zBMP]J
+V - y~bdGycqrB_@fBt@V
+R - {}bdGcyqrBi@`B
+R - o|bdGerqrB@c@Uq@AY
+R - o|bdGerqrBWj@FVNEDMEo@
+V - msbdGejqrBU_@WCm@fAiByA
+V - ovbdGieqrBMD_Am@CYJWPA|@l@Il@
+V - kzbdGudqrB|@v@ZMs@w@e@L
+V - _icdGu}prBn@cAnAS
+R - {ecdGqgqrBh@tCA`A
+R 1p uoadGkbsrBb@`Ad@vC
+R 1q y`bdGmurrBtA`F~AhE
+R 1r cgadG}hsrBx@vE^xC
+R - _`adG{trrB`B`E
+R - yyadGeksrBwA]
+V - s_bdGc|rrB_C`AAf@
+R 1s kfadGyesrBsBlAWk@
+R 1t q|adGclsrBQQqA_@
+R - ipadGgzrrBXhD
+R 1p kladG_|rrBj@fErA[
+V - uvadGubsrBOqDSQ
+R 1u eyadGaxrrBl@xBvA~DR?t@oA
+T 1v ydbdGcvrrBPrA
+V - c`adGijsrBs@Xa@sA
+S - ecbdGktrrBSGOS
+T 1v wcbdGgsrrBEO
+T 1v ydbdGcvrrBGyApBoP
+S g }cbdGwsrrBIF
+T 1v }cbdGwsrrBKo@
+T 1v idbdGgurrBO[
+T 1v gdbdGosrrBDN
+S g ecbdGktrrBWR
+V - }kadG{jsrBg@?g@TId@Df@PL!Gb@iB
+V 1w {eadGcdsrBfFsD
+V - sdadGaesrB?kAf@[n@b@
+V - aabdGebsrBv@jF
+R - }`bdG_hsrBB_@LWnBw@HS
+R - ieadGebsrBz@Qn@F
+V - w}adGe{rrBp@i@OuADO
+V - u|adGszrrBxB}A
+V - ypadGwmsrBkCK
+R 1s qnadGi`srBnBcA
+S g amadGaesrB{AdA
+S g uoadGkbsrBnDgC
+S g swadGk|rrB|F_E
+S g }oadG{bsrB}CvB
+T 1x uoadGkbsrBGO
+S g ywadG{|rrBgD|B
+S g y|adGmxrrBdD}B
+S g wcbdGgsrrB|EeD
+S g a}adG}xrrB{B|A
+R - u_adG_dsrBEdE
+S g adbdG_srrBHG
+S g }`bdG_vrrBgAr@
+S g kgadGkisrB_BdA
+S g kjadGegsrBuAbA
+S g {tadGc_srB}AfA
+S g gaadG}msrBiBnA
+S g qdadGmksrByA`A
+R 1y kxadGursrBdBkN
+R 1z q_adGwysrBXnHHX
+W 20 akadGq{srBRD@EXHAD`AX@Gv@Z`@qC}@Q@GaB_@@G[Ia@lCLP
+W i gkadGi~srBcFyA
+R 21 g~`dGcitrBiEvI
+R 22 eqadG}qsrBzDY
+R 20 qdadGk~srBcEoA
+R 20 gkadGi~srBPqA
+R 23 ujadG{`trBLg@fHyNp@W
+R - }madGmptrBmA`@
+T 24 mkadGomtrBiCjFsA~C
+R - woadGcftrB~@bA
+R 25 ebbdG{atrBm@rG
+R 26 y|adG_vtrB}@jBg@zD
+V - _ebdG}ptrBpBf@T_A
+V - wtadGgktrBIt@`Bn@
+V 26 o~adGcstrBpAtAFXKj@KJaBe@
+V - a{adGyhtrBb@Sj@mE
+R - {padGeqtrBQFQRSr@Gd@
+R 27 e_bdGkusrBxEtA
+T i kradGcatrBsHqB
+R 28 qfadGohtrB{C_D
+R 20 wkadGs{srBNuA
+R 20 qdadGk~srBOpA
+R 20 wkadGs{srBbEjA
+V - kebdGedtrBvAZHGAYwAa@
+W i q_adGwysrBoDaA
+V 27 kxadGursrB|Bd@
+R - _dbdGawsrB_@rCEzA
+V - uwadGevsrBeAY[jA
+V - ivadGq|srB_CgA
+T i _|adGudtrBeGgB
+R - edbdG}gtrB!oC
+T 4 m_adGurtrBd@pH
+T 29 ewadGgutrB`@}@
+T 29 ayadG_rtrBz@gB
+R 2a goadG_gtrByH_J
+T 29 czadGcmtrB`@{C
+T 29 uzadGqjtrBPqA
+T 29 a{adGyhtrBJw@
+T 29 _|adGudtrB!cC
+T 1v i~adGoysrBr@yF
+T 1v u|adGiatrBTkB
+T 1v e_bdGkusrBZcC
+T 1v _`bdGkqsrBX_C
+V - uvadGsvsrB^{CC[OE
+V - owadG_wsrBbBp@VGAg@
+R - mjadGoltrBa@~@Fj@
+V - c~`dGe|srBi@u@n@wA
+R 2a ayadG_rtrBwB_C
+R 20 aeadGy{srBQpA
+R 2a y|adG_vtrByKmL
+R 2b w~bdGc_trBfUnEhHfB
+R 2c seadGgysrB!hLH!
+R 2d kjadGegsrBo@kRBa@
+T 1x }oadG{bsrBmAg]
+R 1y kxadGursrBiAvJC~@D!xAbF
+W 2e ejbdGijtrBeBfO_El[|@|GWJv@lG
+T 24 mkadGomtrBxHmOXa@
+R 2f uhcdGqsurByA~DoCnGoDlFaCvBwBtAeBdCaA~C
+R 2g mmcdGawsrBuAu@IYkRoJ
+R 2h auadG_ytrBvBdEh@|CAv@k@tA
+R 2i yicdGm}srBwWqO
+R 2j mgcdG{dtrBuEkDyNyJ
+R 2k ihcdGeatrBeWyP
+R 2l stcdGg_trB|GfD
+V 25 sibdGgctrB|Bx@_@jDFVrD`ANKd@oFY}@k@m@
+R 25 efbdGc~srB`Bf@
+V - ycbdGkksrBu@lG
+R 1t iobdGgisrBx@mG
+R - qgbdGgxtrBYfB
+R 2m {cbdGm~rrBaD_A
+R 2n uzadGqjtrByIgC
+R 1t qmbdG}rsrBjGjB
+R 1t oabdGmjsrBmK_D
+R 2n cabdG}vtrBc@_@u@~AQh@_@xC
+T 2o kbcdGo`srBhFw@v@o@h@aAb@mBjFgb@
+R 2p mkadGomtrBoA}AGWBgATy@fG}LZYvAQ
+T 2q oobdGoltrB|AqLt@mE
+T 2r uucdG}{rrBvFq@pJ_B
+W 2s cbbdGo{trBqCxGOHm@Mq@nG
+R 2t smadG_}trBKtEBPNN
+R 6 yicdGm}srBqG~Ma@b@kAp@STiD`Hq@!
+V - aicdGkttrB`DsJ
+R 2u uucdG}{rrBh@yArBuCrEwEh@}@
+V - afcdGg{trBd@^Df@y@`C
+R 2u qhcdGylsrB~AaGdB}An@U`@A
+V - {zbdGaytrBfHdA`Cp@
+T 1v oabdGmjsrBn@}E
+V - wrbdGkptrBgDgA_@q@_Bg@RgBNK
+T i edbdG}gtrBiJqC
+S g gdbdGosrrBeHzE
+V - emadG{jsrBq@w@IkB
+T 29 cvadGewtrB`@y@
+S g efbdGmqrrBbAq@
+R 1k o`cdGirsrBi@fIQpF
+R - oebdGyntrBCj@Jd@GjAp@V
+R 2v myadGe~trBoApCN!k@tA
+S - enbdGmjrrBR?JMD[IWOISFIR?X
+R 2w gacdG{lsrBiF@GT
+R 2x cwbdGkhsrBgAToG@
+R 2y mkbdGiurrB_EoA
+V 2z ifbdGm_srBw@bG
+V - _vbdGomsrBlCx@
+R 30 eqbdGugsrBfFxA
+V - cqbdG_krrBDS_@mByBb@}@cF
+R 2y wgbdGqfsrB_BvMUnA
+W 2m }hbdGm`srBeCo@
+W 2m }qbdG}csrBvA`@
+R 31 wrbdGg`srBhF|A
+V - mpbdGi_srBIp@fCp@
+S g _mbdGwkrrBL[^[
+R 2m czbdG{bsrB~E[
+R - anbdGylrrBe@_CMIO?
+R 32 evbdGylsrBaJA
+W 33 sobdG_asrBTeB`AVUfBaAY
+R - mccdGeprrBjANfCm@
+R - czbdG{bsrBBtBCNoDdA
+R - elcdGkasrBfDi@DK
+R - emcdGkcsrBhDsD
+R - cwbdGkhsrB`Bf@
+R 34 sgcdGqgsrBvDA
+R - m`cdGmurrBwHPD`DpEK
+R - mccdG}yrrBOaCBKVE
+R 2m ybcdG_zrrByAFWuD
+R - cfcdGqkrrBqBCIcC
+R - occdGunrrBlA_@
+R 2m ohcdG{~rrBT|CEHa@D@}@
+W 2m csbdGwcsrBd@E
+S 1 }obdGmerrBn@{B
+S - wnbdGckrrBPT
+S g qkbdGomrrBjD}B
+R - mkbdGogrrBkAl@y@C
+R - ajbdGsnrrBf@hB?LaB~@
+R - aicdGmyrrBg@?GGMqC
+V - }qbdGaorrBW{@sBb@
+R - }fcdG{rrrBCgA
+R - yfcdG}orrBCiA
+R 34 yhcdGclsrB!bBb@|D
+R - mkbdGiurrBEr@n@pC
+S 1 mnbdGiirrBFc@
+V - orbdGmjrrBVnAfAj@
+R 35 wsbdG}wsrBeK@
+R 36 _ubdGgrsrBoJA
+R 1k o{bdG_qtrBgBzPe@fFQpD
+R - {}bdG{qtrBgAa@
+V - ykbdG}|srBjCv@
+R 37 kjbdGeysrBj@qE
+R 37 }jbdGo`trBlA!VA|@}G
+R - qsbdGyxsrBrCp@
+V - {lbdG}ysrBj@{E
+R 1t gjbdGqqsrBv@aF
+R - olbdGektrBc@bDFVVH
+R i oobdGoltrByBe@qIeC
+V - oqbdG{btrBqC_Aq@sC
+R 38 o{bdGc~srB`@gDjG`B
+R - }tbdGorsrB~Bh@
+V - {nbdG{utrBIVKvC
+V - sqbdG{vtrBu@dH
+V - {}bdGmltrBWdCRL!iC
+V - {}bdGmltrBT}BTAQhC
+V - {bcdGustrBsD_A
+V - i}bdG}ftrBi@GSRm@pB
+R - udcdGactrBwAy@
+R 39 o`cdGirsrBcE@
+R 3a eecdGk{srBsCaA
+R 6 c`cdG}rtrBwAW]!wCnQg@xA
+P - wrcdG}|orBoCE
+P - gtddG{torB~DuDdAm@jA]
+P - cpcdG{|orBsAA
+R - gqddGunprBCT?pDc@lABn@Eb@KNUHKZNj@Sd@
+R - ymddGijprBb@[rAiBbAw@h@DxBp@`@DTC
+R - ugddGgpprB?aAMmAFk@PKfAJbGI~Ep@
+P - mgddGm}orB~BE
+P - c~cdGo}orBzEJ
+P - mcddGs}orBjCB
+V - qycdGg}orBm@aAF}A}@OC]L_A
+R - }ucdG{tprBvC!
+V - igddGsiprBg@pAkAv@
+P - uiddG}|orBfAO
+P - a_ddGo}orB!?
+V - cmddGk{orBrAjA?ZON
+R - wjddG}dprB_AnBBZ
+R - ydddG{bprB~A}B
+V - kqddGgnprB]PEhAYB{@]
+R - _~cdGorqrBI][gD
+R 3b cucdGanqrB_BkL
+V - ypddGsqqrBo@iF
+V - uqddG}uqrBgBb@QIIk@NY~As@
+R 3c ucddG{vqrBWsAuIoJ
+V - aeddGezqrBc@z@UWb@{@
+R - ilddGmsqrBTxD
+R 3d siddGotqrBXxE?~@SViBl@kAn@i@J
+V - eoddGgrqrBj@zE
+R - c}cdGoyqrBVfC
+R - qzcdGusqrBTdD
+R - {ycdGonqrBgBF
+R - ascdGwvqrBZbC
+T 2u e}ddGekqrBBeAb@}@x@oChBgDzBkDbKkS|AcCb@]x@a@zA_@
+R 3e kbedGmvqrBsAtCMF_JyBiCqAy@m@m@o@_@k@aB{EqBmNG_APyA
+R 3f qzddGk}rrB}BjGiDdGQ?_Ak@c@f@gAjBiBNkAjB}@pBAL
+R 3g ajfdGapsrBpBSxBo@NDzAdB`BpE!d@tAlAlAbB~A~@h@HNCbEsBn@K`Cd@vO|EzAj@f@d@
+R 3h qaedGwzqrB_KwL
+R 3i uxddGierrBsHyH
+R 3j mbedGwwqrBk@[sJaL
+R 3k ypddGsxrrBC~@Mh@iF~NeAtAcDxCq@`B[~A@h@
+R - {eedGidqrBcAdAs@rCORQLcARm@b@c@x@qAx@k@C[OmAfBy@bB[nA{@XeAjA
+R - i|edGmkqrBuHcG
+R - {rddGypqrB@!Ib@qBjAu@j@
+R 3d eyddGinqrBHfAZn@hC`B!HhAM
+V - upcdGk~qrBe@wEd@iA!W
+R - o|cdGwyqrBqJmL
+R - wwcdGq{qrBY_AyMuO
+R 3l mcddGs}orB[iCO]uB`@UIiBeEiAuBgBuBwIqHWE
+R - omddGsgrrB`ClC
+V - e}ddGurprBdAdAxDhCyCnOOJcBu@
+T 3l q}ddGmyprBWu@c@w@gBqBWs@KcA
+R - ecedGclprBJwBb@}A
+R - u}ddGcpprB_CuASYiCqA
+R - y~ddGyjprBkCi@sCUkDJ
+R - }qedGawprBYx@Nx@@xB
+R - imedGm{prBbCvH
+V - mbedG{}orBoE_AqCS
+R - icedG_{orBmD}@wAIwABy@n@
+R - wdedGcvorBgDq@e@A]DUL_@h@MBk@Eo@u@]DS!
+R - koedG{xprB@t@VfAYz@
+R - _nedGg}qrBqDbE
+R - cpedGa`rrBmEvE
+R 3m mqedGuarrBbEbGtA|Ar@PfBz@
+R 3e {{ddGutqrBLTAjADL
+T - w`edGagqrBeAhA
+R - kxddG_kqrBu@jD
+R - kwedG}dqrB[iBa@o@a@]E_@
+R - gqedGmarrBiApA
+V - o_edGmhqrB`@j@n@u@Fe@Og@
+R - mtedGgkqrB~BvAJRBXCX{@h@
+R - ahedGivqrBNOPo@Im@
+R 3e kbedGmvqrBnDj@
+R 2f ydddG_hsrBBg@GWy@mA
+R - }oddGowrrBd@b@
+R 3n wnddGkvrrBVTr@JPGx@}@v@_@dFi@hAGTB
+R 3o uvddGcsrrBrBcF
+R - mkddG{jrrBtA~A
+R - }dddGourrBvC|CvGfI
+R - mmddGilsrBG^yAnD
+R - kvcdG{vrrBgDmAKe@
+R - _`ddGafrrBj@gA@_@gGoH
+R - qtcdGmirrB}DeE}AuAc@UeC{C
+V - }pcdG_vrrBI_CHyA
+R - ozcdGsorrB_AlB
+T 2u a~cdG}yrrBpEw@x@G
+R 2f ydddG_hsrBm@fC{@|@i@dBg@ZY?gAr@aBnB
+R 3p }sddGmorrBuAcBAQ
+R 3q }iddGoasrB{@F_@kA
+R 3r wfddGmlsrBQpBs@pB_Ad@
+R - ejddGamrrBn@v@n@nA
+R - m`ddGcyrrBB!zCdD
+R 3s {dddGy|srBxDvB~DfBBNSrA
+R 3t icddG}htrB^J|AtAbCrA
+R - qwcdGixsrBbEtBx@l@
+R 2g s}cdG_~srB~JnFRKZ{@
+R 3u }sddGmgtrBGr@oAdEAlDHhBLbA
+R 3u aqddGs_trBsAOyAA
+R 3v ydddGk`trBsBsAoDJ
+R 3u soddGestrBgAIe@d@q@X
+R - ydddGuusrBlFbB
+R 3w icddG_osrB?c@Qq@iAQ
+R - eqddGamtrBcBiBIc@
+V - _kddG{btrBEgAaBM
+R 3x mcddG}ftrByAi@@cAISgEuAOBq@dASx@
+R 2f qbddG_ntrBS`AG~Cs@nGDr@
+R 3y umddGi}srBv@WbAIhADrAj@
+R 3q okddGw}rrBh@g@J{@Ik@c@{ALoBIqBKQc@PYCmAqD]}DHi@f@a@
+R 3u qrddG{curBQvATnDtAxE@zAGv@e@~Ak@zAKt@jAhKPd@zAzBfBzATdAPHjAK
+R 3z }tddGe{rrBcA_Ci@g@y@]]oA]k@mGyC
+R 40 ekedGabsrBA[i@c@CQEyC]eB@Uh@_ABa@]kFC}A
+R 3s yrcdG}msrBi@q@mDeB
+R 41 avddG{jrrB_HiH
+R 42 awddGe_srB}@iBGY?uAMuAEuBKw@m@}AKqE[uAe@oF@uC[gAIq@LaEb@cDEiC_@kEVoAKwA
+R 43 }sddGmgtrBe@^M?gAiAgC_B[k@[cBi@wAo@a@_@B
+R - wxcdGsztrBvDvC
+R - {{cdGgxtrBzCxB
+R 3u {pddGswtrB_Ar@cA^
+R 3e i_fdGiwrrBc@eC[cA_AeBK_@L}BJi@Pc@Za@ZKtAaA
+R - ylddGscsrBaAaA_@Kc@NMGSkAg@k@]wA[oB[}C
+R - suddGeurrBmAiA
+V - {yddGklsrB?aANIn@TJgA
+R - o`ddG_strBoFgD
+R - }}cdGavtrBuFcE
+R 44 {tddGomrrBgCcC
+R 45 qbddG_ntrBcGoDi@OCI@iAGU
+R 2f {dddGy|srBLv@D~AK`AU^k@tCGhADp@
+R - ezddGkasrBqFgC
+R 46 qwddGwgrrBiHqH
+R 47 e~ddG}~rrBqAjD
+R - ueedGcbsrBiAdD
+R - {qedGe_srBIdAXt@D|BIRiBrAQBQI]uASYyFN
+R - kzddGutrrB]r@yAwA
+R - ecedGcgrrBsCiD
+V - kredGevrrBLl@p@~@^bBPVLAl@sAZsAj@U
+R - amedGairrBiCY
+V - knedG}nrrB|Bv@
+R 48 ogedG}lrrBa@gBIaBQYg@Y[iAKiDVqD
+V 49 okedGacsrBbAuA|AmA
+R 4a ywddGwhtrBe@Tm@BKFe@|AUb@WVSB
+V - y~ddGkptrBu@EQfAw@l@m@sA
+R - _~ddGgctrBi@cAw@aD
+R - saedG}strBMOQCOJGR?VHTNFPCLOBWEU
+R 4b icbdGwzurBdBmD
+R 4c ypadGm`urBoFeG
+R - }{adGsytrBqByB
+R - w{adGq`urBj@oA
+R 4d mzadGcqurBmBu@_Ao@
+R - oxadGehurBxFkLNC
+R 4e awadGorurBy@w@
+R - ymadGqeurBiCsC
+R 4f {uadGiyurBaCuB
+R - epadGuuurBhEpE
+R 2v auadG_ytrBaF_GUh@pAxA
+R 4g ktadG}{urBoCtFq@bBgAzH
+R 4h edbdG{lurBzBfCb@hA@PaArBZf@
+R 4c ujadG{ytrBcEqE
+R - {zadGq{trBdBnB
+T 29 auadG_ytrBt@{A
+W 4i cqadGmxurB_P|[
+T 4j khadG_ourBpDe@
+V - mgadGw{trBtBeEk@g@M_ABeB
+R 4e {xadGgturBuByB
+R 4k gdbdGu}trB!y@
+R - gkadGcrurBxAuAhBuA
+V - wpadGaxurBvA}CEQcB|C
+T 29 ksadG{{trBb@}@
+T 29 gradGy}trBl@sA
+T 29 ypadGm`urBxEiJr@gB
+R - i`bdGshurBZk@AYaAsA
+R - c|adG_aurBv@cB
+R - awadGorurB~BwE
+R - ixadGipurBf@eA
+R 4l s|`dGk}vrBkJxA
+R 4m qbadGmqvrB~Dk@
+R 4n eqadGymvrBy@s@[OY?yHv@
+R 4o ouadGyovrBI}BHw@bEwI
+R 4o oiadGehwrBeC?SPAfDEZYf@
+V 4p exadGklvrBgDTe@K
+V - kradG}zvrBh@l@^c@k@}@
+V - msadGayvrBf@l@Qr@u@k@
+V - ouadGyovrBDzBqAJIY
+R - mabdGi_wrBxA!
+T - {iadGmzvrB!I^L
+R 4q q`bdG_zvrB^k@!kAPeEE_AUi@]Y
+V 4r koadGg`wrBwCkDc@U{EW
+R 4s e|adG_svrBGeCp@oI
+R 4s c`bdGuwvrBtBN
+R - ogadGkvvrB_@EMPkApCKvA
+R 4t __bdGiqvrBoBh@CHXr@
+V - koadGg`wrBzB~B@PoAjCOQ
+V - sradGcovrBvAuCOY
+V - kwadG_}vrBUj@@PnBxB
+V 4u yzadGarvrBeCV
+R 4j wxadGq`vrBqFgG
+V 4t i`bdGyhvrBqCxF
+R 4t i`bdGyhvrBt@gB
+R 4t s~adGalvrBDM@c@SuB
+T 4v wxadGq`vrBlOs[
+R 4w __bdGiqvrB}A{O{@kEn@u`@
+R 4x mtbdGsbwrB`@wCz@yb@n@GbPp@rA!nGdC
+R 4y anbdG_~urB{JsCwB[
+R 4z gdbdGu}trBaBhDGB_Dy@
+R 4b e}adGmevrB}AfDNN?NoDpH
+R 50 ecbdGewwrB{Ru@uGtT
+R - w}bdGghwrBk@e@EMNiBMW
+R 51 yvbdGwqurBjAiQJeHK_DHsI
+R 52 wcbdGejwrBeOg@[TsCvJ
+R 53 s~`dGcqurBeDsi@
+R 54 obbdG_zurBqCuC
+R 55 uicdG{{urBuAKeBJqA_Aa@w@OOqCmA[w@
+R 56 wrcdGevurB!Hb@I!XfCxF
+R - gvcdGirurBbDhDbB~B
+R - cvcdGeqvrB`Cp@VStA_Dn@u@z@cB[eA@u@
+V 57 sxcdGoiwrBH{@^I`JdC
+V - grcdGowvrBz@iClA{@z@G
+R 58 mdcdGyevrB^xAjAlAh@xAV`@t@p@bFzB
+R - {jadGsdvrBX!DXCp@kAxEGzEwDzHE?i@m@
+V - qhbdGkfvrBfCjC
+R 59 i`bdGscurBsDgE
+V - yebdGkuvrBPtCZ~A!|@bB|A
+V - apadGu{urBuEiE
+V - kladGozurBCwH
+V 5a gabdGkgvrBgBaBo@?eCpE
+V - {sadGwpwrBp@HxBjCDlC
+V - gqadGajwrBNJBVcCdF
+V - aqadGmjwrBqC|F
+V - yqadGeiwrBm@w@gBJAr@z@F
+R 5b k{bdGedwrBh@mA^uB
+T 4v sibdGmcurBzOc!
+R 5c cebdGsuurBwEnJ
+V - kdcdGa_urB{CuBw@KiA`@iBeA
+R - oeadGwkwrBCt@^xE
+R 5d qrcdGcevrBXcA`@@X!n@A
+R 5e }nbdGu`wrBHmI
+R - mhcdGaawrB}ACyBa@eAJ}@OQ_@]A
+R 4k icbdGo_urBCWiCwC
+R - {nbdG}dwrB{@EIMFyD
+R - }nbdG_dwrBd@AZMD_AfAi@H{A
+R 5f kzadGw}urBiC_D
+R 4j khadG_ourBkOqP
+R 5g ombdGiavrBwAzN@v@Tt@lFvF
+R 5h gabdGuqurB{B}BoCiD{BkE
+R 5i {tbdGsourBfAmK
+R 5j snbdG}zurBqEaA
+R 5k {jbdGo`urBcIkI
+R - mmcdGqvurB`BpE
+V - yvbdGwqurBgAaAwAnFQjA
+R 5l {kbdGcjurBuCdGy@nD
+R 5m qlbdGaztrBeLcD
+R - qpbdG}aurB}@w@
+R - kqbdGs_urBgAe@
+R 5n qwbdGu`urBz@qD|@kB
+V 5o {zbdGaytrB`CuW
+R - wrbdGimurBF}@AaBb@sE
+V - }ccdGuwurBh@C`DqB
+V - {zbdGaytrBk@QUYBwB
+R 5p qacdGugurBb@e@|AaD
+R - obcdGilurBZi@x@iC
+R 5g aobdGomurB|C_H
+R - anbdGuztrBl@wC!{@
+R - wgbdGequrBm@w@
+V - aybdGysurBD{A`@@Rr@SjA
+R - ijbdGwlurBq@w@
+R - _ibdGaourBo@o@
+R - ulbdG}qurBc@{@}@M
+R - yjbdGguurBkAUgAG
+V - kibdGuzurBm@DwBW
+R 51 sibdGmcurBeLiM
+R 5q uebdGg{trBeDgD
+T 2q {jbdGo`urBf@}A
+R 5e yhbdGa`wrBKj@HrCIL[FQIMoCc@eAa@Uu@JrAxT?xAe@vE
+R 5r mtbdGadvrB|EvA
+R 5s _wbdGoavrBP}AHkH
+R 5t u_cdGirvrB`@?j@m@f@@VWf@iARIf@J~A~BTLrMcB
+V - _kcdGwmvrBoAqAh@yB?o@Q{@
+R - }~bdGkewrB`BXNJDd@FHrAR
+R - w_cdGecwrBLZvAp@|@p@TJNE
+R - w}bdGghwrBhBZRv@tAR
+R 5u alcdG}}vrBx@iA`@Mb@@
+R - evbdGcivrB}DA
+R - kvbdG_evrBs@_A]eA
+R - uwbdGsfvrBu@Qy@f@o@A
+R 5v ombdGiavrBgCaHkAoQIcB?sA
+R - mtbdG_`wrByA?o@]
+R - uybdG{~vrBh@K!Y
+V - g`cdG}|vrBBsCNa@
+V - m~bdGm{vrBr@mD
+R - aqbdGoewrBuAC
+R - qwbdG_vvrB[?qAtAGAIW
+R - }nbdGyawrBe@m@My@
+V - yhbdGa`wrBt@eA^ENNC`@g@V?vB
+V - mtbdG_awrBdCqA
+U - qladGw`xrB`CE
+R 5w g|adG}hxrBw@fFYxOFxARrA
+R 5x uwadGufxrBk@rB_@vU
+V - atadGw`xrBLlNSTgCDQ_@PsOJK`Ct@
+V - uxadG{}wrBtCE
+V - _fadGcaxrBGmD
+V - igadGoywrByAkBODN~D
+R - }iadGurwrBrA{AFi@GsALq@
+V - ecadGyjxrBJhBmB!
+T 4 _madGudxrBL|B
+T 4 qladGw`xrBRdC
+T 4 amadGkexrB@T
+R - koadGmbxrBxAt@
+T - }kadGq|wrBLw@Ti@n@g@
+T - ohadG}`xrBw@YwA}A
+T - }ladGidxrBc@p@i@H
+T - koadGmbxrBjA`B`@xA
+V - gfadGqfxrBmDf@IKSeE
+R - _fadGknwrBA_A@UJO
+R - miadG{qwrBOYY?
+V - mkadG_xwrBaANRhDbAO
+V - {hadG_lwrBQ{D
+R 4x wsadGwdxrBjChA
+T 4 }kadGq|wrBd@zH
+R - kfadG{wwrBx@uAXMT@
+V - {yadGeowrBlAMhBb@r@d@l@zA
+V - mgadG_axrBWgH
+V - kaadGiaxrBV}B?kA
+R - ueadGqqwrBu@{B
+V - aladGmrwrBMiD
+U 1d ecadGeaxrBRhBR`@
+R - {cadGi|xrBs@v@WFg@G}@g@gAHEh@
+R - s}adGekyrB`AATHDPDbBKt@SBUO_AG?gCPW
+R 5y saadGqvxrBcCGi@]uA_@cAm@
+R 5z {jadGqeyrBIvEOhB
+R - ahadGqbyrBZo@RMxAQn@[
+R - {kadGwjyrBRIT]^qBdAk@
+R - _kadGqbyrBiAG
+R - aqadGotyrBtAEBmB
+R - eladG{~xrBNjB
+R - imadGq_yrBb@T^@
+R 5z knadG_kyrBFrBVx@@~De@`BGr@
+R 5y {kadGezxrB{AU]F
+R - gaadGivxrBf@UJ?RdA
+V - _gadGapyrBz@i@h@!Rb@R@XYBaB
+V - {dadGmkyrBdA]HUEeA
+R - a~adG_fyrBq@C
+R - iiadGyoyrBo@uAQ}B
+V - _|adGyeyrBBmD
+V - qcbdGalyrBCvD
+V - obbdG_lyrBGtD
+V - kabdG}kyrBItD
+R - i_adGqrxrB`@OTa@B]GMWG
+R - ygadGcbyrBh@Kz@RXC
+R - odadGk}xrB~A_AN?
+R - k~`dGazxrBOc@KEeBhA
+R - gcadGe{xrBx@m@
+R - w_adGawxrBf@y@Be@
+V - aeadGauxrBsFF
+R 5 _pbdGmkxrBK]}@qA_AoCoBoDUu@YkBQa@c@k@{@I
+R 60 _qadGcmyrBoHAu@Hu@Zg@BcGIMf@]zJ[`EMZqA`L
+V - }ibdGcxxrBWWkBi@uAw@_AiAq@sBUkA]mFOi@qAmACiP
+R 61 uicdGwrxrBn@bNDR
+R - ewcdGimxrBVYlAQ![z@{Br@IHL@~ArAxG`ApCd@x@
+R 62 _qadGckyrBbDJ^dDt@f@jBjD|@rAZr@j@bC|@dAL^ElA
+R 63 k_cdGkrxrBb@l@b@!`CX
+R - }gbdG_hyrBTERDz@j@^HbCDFUCoBJq@
+R - weadGyvxrBx@~B@r@
+R - aqadGywyrBjBKLOK}E[kB
+R 64 {kcdGk}wrBsAI_CaAa@TyBg@BiB{AgDuAmBFeAMaAK[_@i@
+V - eebdGquyrBaAjHsHqD
+V - qvbdG_yyrBjAECuF
+V - shbdGa_yrB~DjA
+V 5z wladGwqxrB?uARmAFiB
+R 6 _~bdGu`yrB]NIz@JtEOfDcBrAoDvK
+R 65 {gbdGcpwrB}I_@
+R 66 ehbdGqjwrBT_L
+R 67 glbdG{jwrBn@a_@
+R 68 y_cdGgnwrBaG_C
+R 69 iicdGcaxrBPfAFdIRlA`BfFFn@
+R 6a efcdGmgxrBpD|A
+R 6b odcdGkkxrB~ErB
+R 6c obcdGwoxrBhExB
+R 6d cecdGajxrBjGnC
+R 6e ytbdGwjwrBiBS]`@sBU
+R - }sbdGmkwrBGg@c@w@i@k@yBW
+V - awbdG{xwrBo@sAEgC
+R 66 ogbdGa_xrBDOPaJ
+R 6f whcdG{~wrB~EdB
+R 6g uhcdGe}wrBlCt@
+R 6h qhcdG}zwrBjGbB
+R 69 y_cdGgnwrBaAh@gArB{@g@
+R 6i ohcdGutwrBvAHdA!
+R 6j {nbdGs_xrBvBJ
+R 6k {nbdGs_xrBDOPcJ
+R - gnbdGckwrBFqD
+R - wkcdGilxrBtA@
+R - }ccdGulxrBiAc@Oo@_@I
+R - uhcdGwhxrBiAI
+R - khcdGwowrBV_A
+R - iubdGmnwrBCg@La@!Of@?
+V - ypbdGkkwrBDoD
+V - ukbdGitwrB}E]
+V - uhbdGa_xrBNeFj@eB
+V - kubdGofxrBx@u@x@M
+R 6l _hcdG_cxrBnFvB
+R 6j crbdG}_xrBfBH
+R 6m ckbdGg_xrBrBD
+V - gicdGquxrBrEcCp@u@x@H
+R 5 e|bdG_xyrBHxCr@tGI|AYnCClA
+R - m|bdGcoyrBUE{AqAKS
+R - shbdGa_yrBwD[
+R 6n g_cdGi~xrBk@_BKsCMOo@Ym@gBUKsBH_@lA
+V - aobdGwpyrBv@qD
+R - ykcdG}nyrBHON@hB~@rAnA
+R - c}bdGioyrBG!AdA
+V - }wbdGeyxrBw@xBUHm@I
+R 6o a_cdGg{xrBaDhCgDpBIR
+R 6p aycdGkztrByJuH
+R - u|cdGuwtrBsFqE
+R 6q aucdGg~trBeImH
+R 6r qwcdGw{trB}IoHo@I
+R 6s eocdGufurBkIcJe@iB
+R - aycdGodurBdDrC
+R - wxcdGsiurBbFrE
+R - ilddGiwtrBj@yBBc@oAcCgDoB
+R - ejddG_xurBt@gE
+R 6t uzcdGeytrBcIyF
+V - keddGuwurB_@?c@Yo@oB
+R - wqddGiiurBYlD
+R 3u ilddGiwtrBqD{A
+R 6q obddG}lurBf@rCJLr@D
+R 6u qrcdGcevrBEMa@OW]wEoIcBmASaAeAuA
+R 55 iaddGcpvrBgAmBeAa@oDuDy@oBa@_@eAUUFQJc@bA{B`B
+R 55 cycdGidvrBeAcCy@aAy@uBYa@q@[
+R 6v maddGuevrBSkCF{@Je@B_B
+R - efddGkcvrBMkBQo@WgCm@aAa@S]F
+R - ggddGizvrBF^Vf@c@r@
+R - koddGaawrB^gAf@c@
+R - urddGw|vrB`@v@l@bCJ@f@]
+R - excdGo`vrBGk@DU
+R 6v cycdGidvrBo@C}@[cAOa@Ju@G
+R 6v qvddGuyvrB!nAJBh@q@NEd@l@HhARp@d@v@jB`FCv@zAxDBpARzA
+R 6w mrddGs{trBgASq@i@o@w@kAa@gAsBcAm@
+V - cqcdGidwrBcAa@VwC
+R - qqddG{~vrBgAiCuA{D_BkF
+R - cnddGy~vrBa@{@g@mBaA_Ci@aCs@u@QyBR_A
+R 6x giddGu}urBw@SOQWy@YKo@V_A`B
+R 6v giddGu}urBVQ^uAh@mAj@]~@Gj@c@
+R - ybddGqdvrBGPw@dAAjAW~DLfAPPz@Nh@|ACx@g@pAHz@
+U - _}ddGcgwrBk@Wk@oA_AMgA{A
+R - _vcdGcavrByBdB
+R - yaddGo~urB_@aE
+V - }lddGgivrByBt@WGqE_MF]t@s@
+R - qvddGuyvrBmEmL
+V 6y aqcdGa}urBn@AX}@?a@_@gA?a@
+R - qrddG{curBc@So@FMOEyA}AiF
+R 5d escdGs_vrBTcBBu@EU
+R - o~ddGmeurBOa@{AwBc@cAiA}@IyBMk@_@m@
+R - sqcdGofxrBPn@_@x@MlB
+R - a|cdGocxrBpBuA
+V - cqadGogzrBmCA
+V - asadGogzrBAvE`A@
+V - aradGogzrBCxE
+V - yuadGctzrBFpK
+V - quadGqgzrBkO@a@nAo@ZiJ?OfByCB
+R - }zbdG{jzrByBgCIAgBr@cAz@_@N_@Ec@cA_@c@JgAGk@cA_B
+V - cqadGenzrBnBCB{B
+R - mdcdGukzrBLnBLr@Vr@h@f@@^QP}A`@gBJ_Ax@Ob@
+R - cdcdG}hzrB[LMRQ|@
+V - ynbdG_dzrBCr@W`@sCL
+R - cdcdG_lzrBKe@d@e@
+R - kacdG_czrBFnAFRJC^q@ZK
+P - yjfdGszmrBlAkC
+V - yifdGykqrB^cAMI_@z@
+R - wgfdG}hqrBoAmB
+R - sjfdGq|prBj@`Al@`@t@zB
+R - ujfdG{{prB!r@!jA
+R - ubfdGersrBgBwHEsEXc@PcA
+#areas 12681 3438342131
+w svzcGajnrBpTev@vAkBulAjBsMj@oEAaYl@mCx@y!nPiKhGaA!kAViI~@qEXsLzAyAp@{BtCgDxB}Bp@iALsMf@eLpCqBM}@SoAu@iGiHmDTm@`@{EhAgFf@w@CWg@kA]cB_@y@@_@o@@I|@TfAF~D|@hALbGw@vC_BNc@b@CxBV^N`GnHp@h@|Ad@pBNnKkChNm@rB[xBw@bCkBhCyCpBu@`ReBnK{AxAo@dDyB~c@_U|Ai@t|@oB~aAeBr@Ih@]vDmEHL_AdBuAfBy@p@{Bb@LlAIFYiAu@p@]f@q@rBo`BvxFS|@QpB?tALrAt@`DvDrL@d@MHa@u@Ee@_EaM]uBE_DL{AX_BlLga@KM`@uALFv}@y_D
+f ybhdGilorBC]`@m@VCbAy@Pa@!mBb@g@WkAAqAOmAJ_@fAmAj@LX]a@gBr@wATz@b@KT_BfApBdAy@lAxBn@Lh@Ov@aAScB|@wAMg@Pq@t@_A!^f@L`@}@TRl@_AIWz@uBl@ER`Ae@tH^lDL`@PWp@eCI{@L}AN[PKVt@ZrC?v@hBu@v@ENUm@}@K_@iAo@@_@JQGk@n@O?sAe@mBDO!h@h@H[gENy@d@IEfBRZZ@TvBZZAP[ZBl@^Lb@_@f@?FV`BPh@KVk@NPEz@dAYFr@oCpEKrAeAvBO`AHp@LXTBbBmFpBaF^x@b@Vl@I!zE{ArD}Ah@Up@LhAuApBqAtAw@XAf@Pr@h@!jAa@?g@V_@hAKPa@MeAzAsCn@[Jd@f@r@J~@eAjCm@d@D`ArDcCvAr@VZLn@Y|@e@a@UX_@vD`@lAdA~@dC`AL~B|BxA@hBUj@e@d@mAsA{@j@gAwAgA^Z`A!JRp@JJm@dCIrAiKzK}AhDi@fC{@tHgAtCqAvBqErC{ErDcBdCe@d@YMV}@Mk@Ja@o@cAgAFiAOAh@m@`ApAAIxAd@J@t@l@@DpDyB|My@nCeAxBg@COk@cDe@Eb@e@`@[nAg@DK}@ULQWGzAnCv@NKd@CIb@HBP?x@y@p@BoFxFcMtLcCrA{KfEmHdFeCxAeChAkD`AKqANqBk@!y@lCw@d@aAFG]Dk@M[YAKxBs@Ns@IRmA_@aAg@i@][OBSx@cAg@PYHm@KUFy@K{@NeAR[Kt@HV!UTm@J_AZeA`@kD]c@La@?cAn@oA!Ff@_CjAiC@e@Wc@n@q@j@^l@k@VyAr@cA@s@hC}@lCaCNgAwBiBq@sB!EXe@TIJi@uA}Av@kB`BaCRN|@yAXR@b@s@lCrAD@h@HPV]T@`@cAUg@tAiBHs@Ko@h@KMk@DWb@ESwA!_BPJ[~ANt@!pA^QJcBZa@l@BtAaEp@d@?l@TTxAgAH_@MeC^QR_AC[Jo@TCd@vALvCc@v@!Ed@a@IsEB{@`@YR`A!KhAV@r@q@FYj@YvAg@bANp@dAmAfBf@R}@U{@@o@Wi@RiAyAyBkBiAFYqAk@kAf@c@Sl@u@I]ZSLy@YaAa@GY{@UeAAaCp@eDXaGT_Bp@GA|AP`CXHE`BLt@l@fBq@|ARj@tAoBOqALqAo@wAf@w@vBo@B]jAcAIwBkAAcCv@uAWqAoBfCmFjAa@p@w@T}@QoD`@C!m@
+f s{bdGygorB{@SEa@e@So@{@Mw@ZkAyAu@Iy@dAyD`@Ff@r@f@Lb@AHc@@yD]Sc@V][VgA~@sAjAkCJuAl@`@X}A`AVbACf@}@Q_BGyB{BiAf@uBh@sAd@y@c@zAd@jBr@[FtChAj@Xy@H}Cq@oAo@gCr@a@!kARN?v@R!R@QoB!s@lB}@Tg@~I{Ep@jBlACKwDnDwCbCaCL!M|@RJhANn@cGfByAGhAZ|Dl@`@r@o@NeAhAgCQwC`AWP!Pt@@z@WxCPx@v@PRa@~@a@NqA[}AAsBXy@xCa@HfAiA~Bb@h@fBHPOWeC!q@x@s@bB@nA`@PVj@mCjGStCJIz@@`CT|AhAzCx@r@vAp@t@WsBsHKwAJ}@b@@dAlA~@nBInABvBbAS^RXl@b@~CmAYMaBiAbAqAVc@|@YrD?dCdAlEwArDqD|Ci@~BFjAoAJWlB|AB?hBcArAkCk@wBf@ScCa@{A{@|AiAnAgAOeBwAPdGq@xACjAt@~Ap@|@t@dC]pEq@X@qBQcAq@bAKf@NtCp@rAv@PHlDu@l@qDf@m@d@i@eAk@i@u@]k@BGr@Hj@|@lAYt@g@@Sc@`@vAg@JW`@u@SFdA_@r@yAcCOZGgCmAd@y@|@y@o@O{D}A]e@x@k@^uAw@kAl@e@yBmACUuDe@k@OwAg@[e@bAJv@At@c@bE_@j@IlA}@HMqAt@_BTuBFcCE}Aw@E_@lAIbAc@rA{Ai@iAV]rAVnAa@|@iAAkAyAk@LgA_As@qCy@lAcB~A_@rA
+g }u_dGg_orBFb@tALp@!|BV~B?|Ac@|@iAhBiALw@ZOj@d@pAZt@w@jA`@Kx@j@!x@L~CdCxC?|@a@Zk@Qe@g@LIs@x@m@r@{Bd@_AXyAxA}CjByBjAaAjBiAdC{@z@GfBn@nA}@b@IXgDsN!gATcAb@qApAyFnCaBfAcFxBqFfDmBr@oHzDeAd@gBb@{Ff@
+g quadGefmrBdp@ec@La@f@_@@[KMkA_@cAFcUtO{B`AqF|@iLjAuDt@Ef@rDzLJLT?
+w sf`dGqsorBSOMBKXBTLLPAJQA]
+g eladG{xnrBLnAbBl@zGv@`@OlDqDnDwB|CiCTmAE{A}A?kDf@o@d@eB`@aAbCgAn@m@~@[JyAaCOf@qAVkChC
+g w|_dGkunrBhBcGU_@cQlBkAd@eBfCsBnBuAr@aCn@cCTuCBSHMd@?lAv@[pFApBc@tBcAxBcBpAe@jQsA
+g g_adGwrnrBT`Ap@KlC_AfD_Cz@sA`AaAt@YjF{@jJ{@l@OCa@UFiAWaDCy@^cDRiA[wBd@sC~BaCjA{FlF
+g _g`dGucorBgAhARNbDSx@_@`DB~ANd@K~@TvD_@`Cc@Vg@QgBhBkBdG_Cl@`ChDsB~@yAzAmD}Bf@a@ZYBkAa@cD{CsAg@wAyB}Aq@}HqFs@CyApJcAa@g@zBC~AgD|BQn@FrBw@nB[pA_AfB?|@
+w _``dGssorBHNLA@SKEMJ
+w ic`dGsqnrBt@l@RBV_@IgAwARILHR
+w el`dGmoorBtAsBx@lAwArBw@mA
+w yj`dGulorBQOODKXDTLLNCJOA_@
+w gl`dGinorB[EERBNVDFKAW
+w u{_dGolorBYKOa@MwAPKp@`AKnA
+w qd`dGmporBBXSB@VNPb@s@Rq@MMk@j@
+w se`dGenorBO?AHHXJWCK
+g kfbdGyylrBtM{IHO?ScEcNg@@sBnAsE`DS!o@nJ?t@dAfEL@h@_@X@
+w }{adGylnrBb@JJKf@{Al@]JSRu@?a@!SxB^B[d@W!BHGUUuAVqBc@Cj@mAlAQr@Y^NFSp@o@T?T
+f }{adGomnrBn@WRo@OGX_@Pw@_@o@_@b@Et@KH}Aw@YJWj@G^zAbAl@N
+f ovadGaunrBBk@nBb@tAWVTv@AMi@KLuDi@iDwAF|BXZd@?VN
+g adcdGisorBEUHECZ
+p ckbdGeanrB`EkA!bDaEhA]aD
+g slbdGi{mrBlAY]aD|DaAAwBcEyCq@nCA~BJNCb@IR?fDLN
+g cecdGcanrBxIxDzB{IyA_@qEs@DuBm@H_@lFaBrB
+g {jbdGyvnrB~FlHp@h@|Ad@pBNr@OS]ZqAWKMp@UTOAQGAUq@OwAaAFa@Ti@ZMzAx@LKDy@^_@`@r@jAmAWOe@?Y]Ey@yAKwACkCxBa@Fw@kAw@e@y@?c@n@
+g qqbdGylnrBkBXa@|BtBj@Zw@CkC
+g qpbdGodnrB!b@THZ?LQDoCh@kCeBeA?xBg@P?xD
+f wubdGa_nrBqA}@z@eD!FRjATJq@bC
+g upbdGkzmrB@gDN_@d@UZAHL?nDIX{@VWO
+p eccdGgwnrB`EY!o@?aA]k@WKwDVa@l@C~@Tl@!N
+f {gddGqsmrB!|A?dBXjAIp@_@ZMn@Df@It@s@XQf@Ad@Jf@Xh@M^_@Su@eB[yAi@FQ!UB@Tt@HNTBl@ORMO?ZRx@]Fk@_@A}@UMGm@OG]Ny@@W^a@C]oAVo@@o@_@_@Cc@QWKi@Nc@!O@a@e@OEg@Fa@j@y@H]TKp@HJRCPdAvCHdCN?|@}CcA{BU{BE}@X{CAq@Gi@c@]Qa@HwA][YJ_@b@g@AW`BQIOTWHEg@TsCqAuAMi@AsA^NZ?Pc@Mk@NeBs@GMiAk@AOe@[yBJcAb@m@l@|@^HJc@OaCPK~@jAR`CRLTe@XC?r@|@|BDhBp@z@Z_@X@hApAItALh@nAbBXJMl@aApA]Du@n@]HMrBTHRMBaAPUT@N~@VZn@zBz@T^vB
+g qu_dG}zprBo@h@Ip@Hx@P`@DtBd@rA!f@fAr@?|@fBrBv@b@dAHbBoBPDRaAk@yBK{@nANZ^Et@`@Ql@d@@bCUXiAc@On@lA|AYf@ZbEnA@p@a@^_CjB_BJuAhByBb@kBtCp@|CoAh@u@n@iEc@}@iB`Am@Os@{@_@cAR_BCsBMg@s@}AoBqBgA_@g@`Fg@`BwAd@m@Ec@p@PZq@f@cA{Aq@Nx@~DwAXu@}BcAcAy@FkDGI|@rApHu@VqA_Hc@!Oc@
+f sbhdGwcurBJCHL!~BZRTAtAiB!IZFb@!Z?|B{@hAIFTYrBNTdA{Ah@~BRjD|EnFbCyFd@wFnAaB}FqXS_BSC?Z]Kc@g@Fq@t@uAnLwLtAS|VFKxDi@jh@pG{@jA}Al@JVUb@cAp@?b@b@pAWP`@tEZZ_A!NAwC]K_@oBoMoBkEwEvA}JlGkFxCYjAjB`E_@t@rCAdB~ApAjAOZkAmA{AMq@rBoEZkArAsABm@Qg@SDUg@Hc@iA}CQhBaHBwEcGgFlCiCcCnAcGxDmAc@}BHaAgF{IJoDlEkAnIfB~@iGoEk@ScAgFMo@x@sBZy@EK_Ac@}QiCqCaD]cB{@V_D`C{CJ}CgBHgBz@{BjBo@{Ar@mCkNqEfB~A[lAdBAn@rAy@vEl@ZAV^JNIBU`@BMdA_AJSRBgAi@a@cA!T|@XPK!WACXh@xAx@y@|@At@NLfBTLfBkA]bC}Aj@kCgAeB_@c@t@bCt@L|A~@dAVpDeBd@gAbCkDkAcFqCmByHaJiE_AcFM{E_BiGqBrAVbDjBbBXbBiA~A_BuEwAkFi@mHoUxc@nB`C_@fJsEpDeCvAwA{Ax@cB~AEdAaCqAqAeWlf@t@~BvE~A!dC_ApCd@bB`Ar@?xC|B]YkBqAcAbAiELaF{@wFlAcEdEeBjCmCdAmEnCoCbAd@_BzEBvLbBfDmBrBrB`OAdIoClFeBgB_@t@oAl@qAfEwDk@wFaD{GmE_CuHeCgCdOvsAdGC`@xBg@`B_H`F~@jPnCwB~@gALCdBl@h@wAxA_@x@oBZMf@ARYZb@@h@l@jACX!f@l@MFSB_A`ABRM@g@HKZ^!?x@dBp@r@`AGn@NPGJq@z@UNa@A]EQ[G?UNc@VDK_B?iAR{A|@_@AcAVk@QM[h@YUGmAF[V_@S}@Ja@J@b@h@jCiA@]QoAOAe@y@GY?WLa@COi@EEQDs@LUd@UGqBJg@Ms@Da@Xo@
+f wj_dG_eprBbBoBPDTaAm@yBK{@pANX^Gt@d@Qj@d@@bCSXkAc@Op@lA|AYd@SOk@DW!uB{A
+f _n_dGegqrBVj@]fAJbA|@CZmAfB[lAJxAjCJ}@rAcAl@Ij@k@LmDS{@Cy@bA_@t@Af@n@x@YZq@?oBh@uCCy@e@s@_ALoB_B}@xCw@dAbB~Bc@lAk@MQjAy@WwBh@MkB_@_As@i@}A?i@jBiAt@c@rDlAfAw@v@
+f }s_dGwzprBpA~Gt@WuAoHq@f@
+f ewadGi~qrBM`BBl@j@pCvM}LxA{@dDgAtNoBdI{@fIBxCZ~BGeCkA{@kJsI^}BGoDrCgBGsM~GuC^gCdAqCnB]WeA`Ai@sByAH{Br@DzBI`B
+f e|~cGofrrBQp@gG}ATmBr@JFyAfBgCd@BMl@fA|H
+w gh`dGyuorBKMU@KZDTLJNAJOA_@
+g mb_dGwmrrBNqBmBgBrBmFNLWdA~ApB|@!]~Ae@CQNuAvB
+f ui_dGsrrrBz@v@t@oB_@a@De@{@k@vAsEe@k@]^a@_@GiAm@^TzEK`DIb@b@@Bp@
+c qw`dG{ltrBaB}Qv@MdBp@dAELvBv@`Bg@rAAx@PbCk@lAMKuBP
+f ya_dGmesrB~BcBDgBnBqDaAsDwByAeAHsCjEi@pB?tAh@xBNjAlCf@
+g _b`dGqhsrBN^xAd@rIzAJy@mAmFJwCcElAiC`By@lB
+g wt`dGwzsrBl@|@dNqJiI_Ie@l@GjBaAf@yApL
+g eu`dGyvsrBOO[FI`@DVZJNKFWCY
+g or`dGiktrBNk@j@NAr@e@PSi@
+g uw`dGgwsrBNWCRKB
+g qv`dGmxsrBVGKJKC
+g gt`dGausrBZXNKTLu@h@KeA
+g er`dGutsrB_@oAUTGXb@@DVRD
+g it`dGkxsrBEGNUHNSL
+g au`dGyxsrBJ@PYQ[Kr@
+g qv`dGyxsrBREBQa@BHR
+g uw`dG{xsrBHROXOGTe@
+g sx`dGkvsrBPB?XMLCk@
+g ak`dGoqtrB~AiAGd@OXIB@OUZi@E
+p wk_dGmhurBpCyEmBiCqCzElBfC
+g }m_dGy~trBp@oADvAMFi@O
+f ui`dGg|wrBiAk@o@t@gCjK`@r@u@lAuAAsBvD_BlGCrFMnARbEGh@FtAvAfM^pAHdAR`ApA|C`AfBb@VZ}BzArAKfBf@`@z@!QlAdGtAx@Sv@yAHwAb@WzA`BbC]VeFdCeErAwK^uH`Bs@v@yLkBvAaArEoEwIkBkC~AsDzEeJoCqFiEQiFr@mGaD
+f un_dGemwrBlDHzBjC`A`B!UCoAg@]F{@j@eBhATYrBfCxEnCY^l@qDjGuAlFq@fBoB|Bi@|Bb@hC{@`A[dC}AhCiBrEw@r@Sa@kAkA^wCtAr@~@oCi@qBNy@zCyA`@kFv@aBdAyLcCCyBYEr@x@n@kBvA_CoE_@mEFeAmAy@bDkGLnB
+c ik`dGqxtrBhAyDeB{@Op@yDqAWjADd@fA!?tATKH_@~Bx@N`@
+p sq`dG_curB`AXIl@aAYHm@
+p qo`dGeburBHi@cAYGh@`AX
+p go`dGocurBFm@aAYIl@bAX
+p }p`dGagurB|@ZHk@}@[Ij@
+p sp`dGmhurBHk@|@ZIj@}@[
+g gg`dGqfvrBo@bAb@lAlBqALm@[g@sAT
+g mzadGs_rrBe@qBpCaADzBqBv@
+g e}ddGocqrB|LnHhBXvBqBnF[nK`@L{A`CbApBgCbBoEqDqCqCOqKh@Oy@_GjAkBfBmAjEcDNuGkBk@^
+f wnbdGydqrBoBcK~CaDh@Se@wB~BoATjBpAk@V~@fA_@`@wBnEeCZdApBw@WvDBx@j@pCkFjDqM~GuA`A
+g a{adGmcrrBgBcFwC`AKbBq@~@w@P_@Uo@n@`@tCbLcE
+g mcadGatrrBdDnG{C^eCbAoCrBa@YeA`Ai@sBvAe@lAkClA{AhDmC
+g qdcdGguorBIo@h@A_@p@
+g mdcdGutorBTKvBgJgAt@_A`@r@JPZB`@q@bD]l@
+g ygcdGydprBZADw@a@x@
+g agcdGibprB@i@Y?YVXAVR
+g ugcdGadprBTG[?UNyCrEnB@[u@Du@|@}A!S
+f gecdGucprBxBbBvAcATs@_FoBGbC
+f uacdGmlprBJfB`ClBjAiC|@{Fy@c@e@~Ay@_@cAr@y@HMWZsAk@Oi@xCfAv@
+f stbdGk~prBfCaEm@{Bg@Re@w@IfA@hBc@xA^tA
+h ucbdGiurrBOKIuB~@kHRIL!PEKi@n@]]cCBSdC}@x@LUpBFjBpAlE{IdGKA
+p wtadGgjsrBCgA!CBhA]@
+p cocdGiltrBpBl@r@{FoBk@u@xF
+g ibcdGwytrB?uAb@Tt@rB@`@{AuA
+c qecdGousrBa@m@SGiA|AQ`EHhAhBqG!a@
+g umbdGujrrBJO?UYQM`@HRP@
+p }mbdGwhsrBDc@v@PEd@w@S
+p {nbdGwwrrBFc@j@PGb@k@Q
+p iicdG}rtrBu@~F~Br@t@_G_Cs@
+p a}bdGagtrBfJ|BhAiH}JoCs@zH
+p {kbdGgstrBJaA!HK`A]I
+p {zbdGqftrBPwAhA!SvAgA]
+p a|bdG_jtrBQpAb@LPqAc@M
+g {fcdGeetrB`A_HzBhAqBhGkAs@
+f _acdGiitrBvAaGN@DLo@bG_@SEHWG
+g qmbdGa{srBP}AF@Q|AGA
+g }lbdGk~srB@KFBAHGA
+g olbdGa_trBTmBICUlBHB
+g }kbdGkctrBBQHBCPIC
+g wkbdGedtrB@SHBARIC
+g qkbdGketrBHu@HBIt@IC
+g akbdG{gtrBJcAHBMbAGC
+p onddGmfprBl@gA_@e@m@hA^b@
+f ucddGgbprBdAu@Mw@!aAk@Wb@kBd@El@RlA[!JIbAt@m@h@ZXzABdBe@rDeBMg@^gAMe@y@e@]{@B@a@
+p ieddGc|qrBLPRa@MQS`@
+p escdGygrrBlAe@O_AmAd@N~@
+f cbedG}{srB|@Cc@tEgAzFw@[eEbE{@oJ^uHmAi@w@|@b@|@UrF_@RGxB`@`DU`Ck@NeAe@JcCu@mAMiEUy@{@ReAzAPnCdApAFvB!n@@p@gByCOwAeAS{CyE}AoBe@yAQeBv@yAbA{CI_Ak@kAg@Bm@b@o@{BYf@S`Ac@ULm@M}@ZoAZTb@@P_AK}@YGs@v@eAkBW{@yBk@SUNaBQKmA`ASuAe@J_@qF_@aBUFEx@h@rEQl@WEo@oEi@M_AN_Ae@}FqXv@DAw@sAq@Gm@NkAUe@nLwLb@lC|@Hb@]C_Ak@mAvBBu@`@Fr@t@r@T]jBf@Pq@Yi@aA?D_@]W|QBItCuAVg@^Ld@hAMb@k@o@~j@!F`@_@Mg@WYxDg@Px@T?`@i@b@Q|@GXQd@{AjAFVS?Q`ASQdANjAvABJYP@PvAd@Xt@E|@b@xArA^Iz@_Bv@hHyC|A@|AeAr@MdBj@|@j@@@xBv@~K
+p azadG_burBh@j@O!k@k@P]
+p kyadGicurBZ^IP]]JS
+p {yadGwdurBZ^r@wA[_@s@vA
+h wqadGy`urBqEcF{@`B?fA]|@rDfEvBkE
+p ujadGcgurBLWb@b@OXa@e@
+p oncdG{wtrBhDmBu@yCiDlBt@xC
+g secdGqxurBjBEbBoAaDyFsBnAh@vBZfC
+g wccdG{evrBDp@Th@x@p@Xh@JCdBkIRgBvDd@AuCe@KcA@u@Pq@f@uAMuAVU`@Bl@[dF
+g wtcdGemurBb@cAlDjEa@v@oD_E
+g q_cdG}`vrBE|@b@`AbCpALuAl@J^wAOa@oCo@Gf@uAE
+g emcdGiiurBrCmGfDrCTf@JdAa@Z{@Sw@xCgEuC
+g idcdG_ytrBf@P?gBPyAIEq@zBFh@EN
+g c~bdGsuurBFmAz@N!RHVAr@iBa@
+p ihbdGaewrB@_@v@FA^w@G
+p spadGurxrBXEIgAYDHfA
+g gkcdGo{yrBb@aB|@{@QrDKPSSo@S
+f mxddGexzrB_B`Bu@~Dt@v@|D_ClBd@pDdBj@v@dDjBBvBrA|B|@O!f@OjCLlA{@rBf@fAp@aAf@?xChA?Yf@ALPWf@?h@rAz@~AeBz@yBpG?fB}@v@mARw@a@Y_@`@m@AUa@y@p@WbA]R_AH@yAk@B]bAiAAy@_BuByAmBOGi@h@kAeAcBeC}Au@CMqAcAkAaAKsFoBgJyE
+g upadGedyrBqASaAnHGrAb@pCb@jAzC~@gAmS
+g udcdGw~wrBNaAhErAApAwEcB
+g kzbdGmxxrBsAmEJ[PK!N`@f@TpA@t@a@t@
+g o~bdGicyrBMo@DwDDWr@?LlD_@tA_@C
+g uscdGi_urBvAqBZETHLv@gBdAe@DIU
+g s~cdGakurBsAgC@UTCA]j@GAo@Y{@LUP?!^FXF~BX|AAZQVe@A
+g oaddG}uurBOYy@c@]{AL{@RGv@Ld@f@PAVPFz@Cv@eAb@
+g qwcdG{wurBj@iB|@k@^h@Br@Y~@Ip@MVmA]Ms@
+g _ycdG{durBVm@vBjBWn@wBmB
+g oycdGwgurBbDxCVq@aDwCYn@
+p gscdG{dvrBRNWz@SMV}@
+c srcdGm_vrBL^~@h@VMPgAe@oAg@UK@MTOt@?b@
+g i|edGeeurBPx@T?`@i@b@Q|@GXQd@{AjAFVS?Qc@c@q@?c@bAWTm@KkA|AcAL
+g woedGojurBQdANjAvABJYP@PvAd@Xt@E|@b@xArA^Iz@_BASaD}C?{@]O[~@uE[Qa@OB
+g y}ddGmuurBJb@ZBJQAc@OYMASh@
+g qtedGihvrBXNj@OF]o@SYDCj@
+g {medG}hvrBH~@z@dBPDRYSu@Po@`@VRh@N@He@ScAm@KSc@Hc@d@GBmAmATRZ?!O@WQONRTB^MJISQBS`@
+g wpddGotyrBIz@HHlCWb@YPk@SQ_BLoAZ
+g awddG{gyrBTOAYSGIPH^
+f m{edGedyrB|HkDdAOz@NXmBlAa@Qk@_@UZiAr@s@x@x@@xDUbBvBvAXnCp@ZK{AJaAfAF`@tDi@p@p@vBlAu@`FxAtAz@qAbCgA_BmA?}@!eAMa@d@y@d@[lA]}Be@?o@r@wBeA{@Fq@bBJf@gFMy@Sq@l@qBt@K_Ac@}Q
+f iaedGmqxrB?dFx@`@Ad@w@p@!xAHnB!n@|@Mo@gAMs@x@D!qAr@YIgB^c@QeAP{@nACLq@Ck@l@K`@w@gA_BmA?}@!eAMa@d@y@d@[lA
+f qeedG}zyrBfAj@r@@dBo@Yu@wB_@g@To@SSo@kCWWg@R{@c@OF{@dAOJgAy@g@]LUhBu@PKn@Nz@mAe@Z{DaAa@Q[]L@bAL!W~@cAQK`ARnCOj@y@]V}A]_Ag@Im@p@i@N@`BfAw@Xf@Kl@RlAYtB`@HT}@b@c@N}@z@Eb@kBv@g@l@PRlAk@h@FhBkATeApA`@Th@FAhATlA@f@Y`@@T^!XCXWBu@VELkAcAo@BsAvA{@QoBXy@B{@TFPv@^`@FbEh@_@@qA!oAb@`@`A?
+f {gddGg}yrBbCpA|AKNkC]g@gDZo@TBz@
+f ilddGasyrBxAz@h@Fb@{@y@sA_@mAi@Ww@s@wACs@d@[lAy@]D_CUk@aAjBGl@N`Az@Ev@dACz@jAp@pBU?q@{BTIIH{@nA[~AMRPQj@c@X
+f kwddG{hyrBGYgALUoApCi@ZcAlAEh@n@e@dAs@KGz@t@Ar@tAWT{Ac@Yl@[sASGIP
+g }yedGgoxrBx@DrB[n@y@y@Sq@l@qBt@
+f g|edGciyrBz@UT!`CQ[iDkAPy@g@w@NLjAa@~@Xl@
+f {zddGyvyrBa@_ATu@nAp@a@bAa@?
+g y~ddGguyrBTQCYYa@OBC`@Zf@
+f qzedGmuyrBv@rAXUZcACe@g@L[Ee@b@
+f c}ddGetyrBQRNp@RNNIPV@iAu@Y
+g q|ddGoqyrB@h@HPJCHi@QWOH
+g ctcdGoezrBd@iABuCdAg@^g@Du@jAu@Z^Dt@^RJZv@Pj@b@Hp@]n@o@h@Un@gEIa@Ho@z@_@W
+f mocdGupzrBG}AWcAc@LgA|AS~AQj@q@d@g@x@MtAX~@bAt@jA!dBeAdA@fBYgEIa@Ho@z@_@Wd@iABuCdAg@^g@Du@
+g {dcdGc{zrBTSb@BfA!r@pAr@nB[tA]TcB{Ee@Te@uB
+g ezcdG_`zrBFh@p@DNOKe@]G_@L
+f wqedGemzrBFd@f@BEgC`@{At@}EjCl@Th@n@UbAPFx@Tp@p@?Sr@}@BcBbBB~@`@@`AgAt@e@Ar@_@!Vj@x@Al@aAO}ARgAhAM?m@yAu@k@q@c@!qA]O{@?wB_@aAAoAk@[a@qAcBmIs@qAk@m@IcAc@FHhAa@p@Th@h@@z@b@XrFBdDy@SO`Ak@~@VVh@ECe@XCb@PLTn@KDg@v@GSd@E`AY@QU[h@UHIZcA_@cAhALvDSd@?~B[?e@v@Lf@PP^O
+f ohddGwzzrBp@wAr@_@`BmBPNUl@Pl@p@?tCu@r@]Mi@h@k@fD{An@jBa@LWa@iAx@]x@!XRzAd@OJRN?HIIkAu@XCQz@U?aA|@NSl@d@rBXRh@EJv@]Rq@GaAVq@Ia@cAq@W[w@g@E_@p@{ANy@G}A`AgADq@fAQ`A_@z@]ECc@b@kATUE[UBY{@
+f u~edGahzrBd@?d@}@Xj@fAk@j@XW}CuBwBO|AeAzAH~B
+f ceedGyazrBRf@x@A^e@hAk@l@y@w@kAMmA`@GrDLgA{@aBAeAVaBjCc@rC
+g gvfdGk|rrBv@iBfAi@nAE!S^Zb@@ROxBXt@r@Dz@S~AQf@k@XeA?mA`@_Ar@o@hAeDkH
+g qffdGe|srB@{BGeAcAqAc@wARaAXg@n@zBl@c@f@Cj@jAH~@cAzCw@xA
+g gjfdGcntrBZTb@@P_AK}@YGs@v@Ft@
+g ihfdGgdsrB|ArAXsCdBaELoAm@w@e@GyD!L~HVFCj@
+g wbfdGwcurBErA!F`@_@Mg@WYSD
+g iefdGolvrBLd@hAMb@k@@c@uAVg@^
+f snfdGuwyrBn@zAzBkBfB{@k@}FrAiIeCyC}BzEjA|KoAd@s@lC
+#water 996 787385399
+r {ifdGgcsrBpAz@p@z@JhAI|A_@tAu@`@
+r _ffdGcbrrB`GlK~C~CbCf@~GPjC`ApCzCvBnCbD~EtDl@xAz@~Bf@dA?tB_BtAQrBf@tCVnBQnDDxCn@bBbBlAbBVt@HfBKt@kCzCuClBeApASx@OjFYzBcAtBi@lCBpBRtCt@lDt@lAbBv@fCbBzAf@bAZdBR`DrAjAEvI_BjBaA`DBfFpGhBnArAZzADvLuCnM]`Ds@`CsAtAoApBeCvAk@|RqBzIiAlC{@
+r }gadGaqzrBNnG^dBOfHb@zA~A`BvBrDN`DnDxI`EnA|Av@tFn@`C}ApAIrC~@t@p@v@R~A{BzC_@dIl@z@q@
+s ox_dGo_orBl@t@nC|@fDh@xCCtAaA
+s mz_dG{znrBl@sB
+s _y_dGo~nrBN_@
+s {u_dGk_qrBWt@YTM`@Rj@CnAHx@P`@DtBd@rA^h@dAp@A|@hBrBr@b@dADxB~AX_@h@CRNNdBWfA
+r kzbdGwszrB]zWOr@w@rAEf@r@pDBzBGjADfBy@zD@t@`ArCKf@Lp@Kh@?l@f@n@X@TE^e@x@D~@tCk@pCcAzAc@Tw@jBGdGm@~BwAxATfBEn@aAdDo@rA_@fCe@fBt@jDH~A]lBOlBUhIGz@Sp@{ArASd@x@dDXzBp@nAA!FTf@PxDs@T@VRRf@Dr@Kj@qBnDUvARvG!~EF`CKx@oCbLFzAKvEi@d@eDZi@n@s@vARrFGp@}AhA}@`@aAPUTa@~@_AdDc@b@g@Po@GkAg@q@Mm@HkAn@q@H{AWa@D{CfBaAbB_@nBiBvEg@x@yClJw@dDqApJeDfF
+s sn_dGopurBLERo@T}ApAoDj@iAlAq@
+s ce_dGo_srBHF
+s _b`dGqhsrBNb@VJlLvBbGg@bA@ZN`AnB^^
+s qdcdG}`wrBeBwCsBy@B_CU{Ab@wDOkCHsBO}@
+s }kcdGw~wrBC_A}@_C_@kBUuD
+s okcdGa~wrBMU
+#rail 890 4199816442
+yd_dGyjxrBcBcAeDg@wCEgBNwAb@{InF{ATqDO_G_BgWkF_BIc_@eJo@]yAgBo@{BSoEPyKHu@v@mBhFmFZk@
+{i_dGw`trB^G
+oj_dGq`trByCz@gCtB
+ui_dGk`trBXG
+el_dGk`trBoBR{Av@
+{h_dGg`trBYH
+_f_dG_atrB{AV
+qs_dG_{srBnCmBjD}@
+sr`dGobsrB`^oW
+ex_dGkysrBhGyD~Dq@
+u}`dGsyrrB`C{Ap^kX
+{h_dG_atrBfCg@
+ix_dGiwsrBcCdCiHpFwOlLwC|A
+mq_dGc}srBqJfH
+cl_dGa`trBqC|@q^jX
+ui_dG}_trBqDbAaH~EoM~NmInG
+aa`dGkmsrBnEiD`FyEhCo@jCcB
+ww_dG_tsrBt@YjEyC
+{m_dGu{srB{HtFaE|B
+k~_dGspsrBmTfPsDbB
+e|_dGyrsrBcCbCyOrL
+ez_dGytsrBsD~CgQrMmC`B
+ml`dGqfsrBpQaN
+oiadG_prrBzUoQ
+_c`dGkksrB{BtBuIrG
+ys`dGk_srB`KqF
+av_dGmysrB{Az@
+yu_dGiysrBoAnA
+qz_dGursrB`EyC
+mz_dGkrsrBtEeD
+ko`dGsfxrB_DmAeQ{D}BE
+miadGynxrBbAFbSnE
+}p`dGegxrBqE_@aOcD{BcA
+ow`dGehxrB|Bj@
+kdbdGiwxrBzBD`A[r@i@lA}Bh@gDHeBMeB{BiKKsE
+myadGy`yrBQrDb@hC^x@t@r@zAt@
+ayadGobyrBVsAb@_AbAuAr@oBRmADyH_@uC_@yA
+wxbdG{fzrB^bP~@bEVbE
+svadGahyrBp@uAV{@LwAEgNaAeI
+gxbdGcczrBR|JRxB
+_uadGgbzrB_@uBK_B
+}kbdG}azrB|A_AbBW</script>
+<script type="text/plain" id="rt">#route22 187 2983726560
+gr`dGolsrBwA_FAu@FYA[EKMOOCSB_@cAsEgNgBmZgBa!gAqOwBo_@y@aMyAu@kCiAoGeCsA]cPq@i@BGHAFw@jb@a@vC?rAHbBjAnQDV`ChGzBjEnChDzB|ByElJq@xAg@|Au@lE}ApLnRxF_Fl`@a@xD_@nC@l@HpALl@DNrd@m[pFoDVLb@^vA~E
+#route23 296 1435071917
+gr`dGolsrBwA_FAu@FYA[EKMOOCSBORCL?!QVqQxLmLhIsTfOKESFGJCNY@cWvHkq@|Rs@f@m@n@qBbCeAhA[PZQdAiAnCcD]^?q@BSb@}@R{@EM@kACIIKoEw@Ai@Z_Bp@aBh@m@|@o@z@{@dAuAfDgJ`AwCLi@!_@~@|@r@JPGx@}@v@_@dFi@lABbF_Ax@GvFq@zQwC!SX[h@aAb@mBhHak@^wCt@mEf@}Ap@yAxEmJj@sA~Tce@!INBNHAG^jGfApOfB`!fBlZrEfN^bAORCLANDZPTLBb@^vA~E
+#stops22
+stanica 42.770436 18.946162 0
+vprol 42.772600 18.952738 615
+teh 42.773463 18.960228 1234
+mileva 42.773981 18.964327 1574
+rbp 42.775890 18.970567 2182
+rbs 42.778227 18.971408 2451
+rbv 42.780721 18.968433 2965
+jkov 42.780774 18.962471 3458
+mz 42.779806 18.959543 3725
+jbt 42.779630 18.953965 4331
+ratko 42.780051 18.951191 4583
+posta 42.778891 18.950731 4717
+domrev 42.777347 18.948930 5015
+bnm 42.778074 18.945471 5309
+bvm 42.777615 18.942675 5697
+bsk 42.775281 18.944443 5992
+zemp 42.772841 18.946286 6301
+stanica 42.770436 18.946162 6652
+#stops23
+stanica 42.770436 18.946162 0
+zemp 42.772930 18.946323 431
+vmic 42.774494 18.945158 629
+bvm 42.777379 18.942962 995
+gimn 42.780883 18.940640 1434
+ribar 42.784796 18.939074 1885
+duklo 42.793732 18.934593 2950
+pilana 42.792518 18.935869 3121
+obala 42.792301 18.939460 3616
+perun 42.790776 18.942451 3914
+katol 42.785592 18.943654 4528
+dalm 42.781083 18.947248 5180
+centro 42.780590 18.949603 5380
+ratko 42.780172 18.951570 5547
+jbt 42.779630 18.953965 5752
+dif 42.776407 18.959947 6359
+teh 42.773463 18.960228 7087
+vprol 42.772600 18.952738 7707
+stanica 42.770436 18.946162 8322</script>
+<script type="text/plain" id="poi">c|42.78031|18.91713|Operation Velvetta Israeli Air Force Monument
+c|42.78130|18.92036|Vukov Most
+s|42.78123|18.92085|IDEA
+c|42.78116|18.92081|Hotel Vukov Most
+c|42.78707|18.92306|camp lekovac
+s|42.76476|18.95271|Okov
+f|42.77068|18.94569|Sport pub
+c|42.76939|18.95149|Dvorac Kralja Nikole
+v|42.77162|18.94755|Pošta Nikšić 81400
+f|42.77117|18.94692|Mex cafe
+f|42.77206|18.95007|Pekara
+v|42.76618|18.95166|Petrol
+v|42.77024|18.94911|Česma
+e|42.77173|18.94898|Kosovka djevojka
+c|42.77141|18.94652|Nikšićko pozorište 1884.
+v|42.77017|18.94814|Erste bank
+s|42.76809|18.94953|Voli
+v|42.77119|18.94846|Hipotekarna banka
+v|42.77144|18.94845|Lovćen Banka
+f|42.77148|18.94820|Svaki Dan
+s|42.76734|18.95128|Lakovic niksic
+c|42.77056|18.94749|Crnogorskim komitama
+s|42.77019|18.94748|Снабдијевање Никшић
+f|42.76673|18.95142|Konoba Bulevar
+w|42.77006|18.95245|Saborna crkva Svetog Vasilija Ostroškog
+c|42.76845|18.95267|Stecci
+f|42.77183|18.95068|Pekara Bistro & Cafe
+s|42.77185|18.94786|Telekom
+l|42.76919|18.95245|DiscGolfPark Trebjesa
+s|42.77172|18.94808|Tobacco shop
+s|42.77156|18.94926|Auto Centar
+l|42.77101|18.94848|Admiralbet
+c|42.76530|18.95814|Lakat krivina
+v|42.76896|18.95310|Spomen česma Gajica
+f|42.76864|18.95867|Trebjesa
+c|42.76635|18.96443|Trebjesa
+s|42.77267|18.94628|iDEA
+c|42.77402|18.94468|Old Town House
+c|42.77499|18.94487|Kovacina
+s|42.77627|18.94395|Harmonija
+f|42.77509|18.94478|Kod Olje
+f|42.77426|18.94617|Kastel
+f|42.77351|18.95125|Montenegro Pub
+f|42.77279|18.94825|Noriss pub
+f|42.77490|18.94978|Konoba Portun
+f|42.77515|18.94915|Amici
+l|42.77740|18.94984|Kuglana
+f|42.77367|18.94811|Propaganda
+v|42.77388|18.94905|Labudovo jezero
+s|42.77511|18.95068|Tržni centar "Zeta"
+s|42.77359|18.94929|TC "City centar"
+f|42.77336|18.94920|Trend
+h|42.77438|18.94836|Apoteka
+c|42.77400|18.94851|Spomenik kralju Nikoli
+v|42.77541|18.94703|Stara česma
+v|42.77244|18.94818|Stara česma kod Tubisa
+v|42.77335|18.94816|NLB
+v|42.77411|18.94828|Addiko Bank
+f|42.77448|18.94918|Gradska
+f|42.77454|18.94920|Recesija
+s|42.77507|18.94938|Outlet
+s|42.77498|18.94909|My shoes
+f|42.77400|18.94944|Fontana 2
+s|42.77514|18.94941|K Sport
+v|42.77647|18.95288|Atlas Banka
+s|42.77492|18.94934|SR Sport Reality
+f|42.77476|18.94927|Garfield
+v|42.77378|18.94935|CKB
+v|42.77470|18.94925|Société Générale
+f|42.77208|18.94826|Blues Brothers
+f|42.77406|18.95016|Bachus
+s|42.77371|18.95079|Moda
+f|42.77336|18.95092|Soko
+f|42.77490|18.95265|Picerija Casa Mia
+f|42.77256|18.94735|Mašta
+c|42.77517|18.95070|Apartmani MM
+s|42.77419|18.94953|Dama
+s|42.77488|18.95051|Miniko
+s|42.77495|18.95043|Ks pahulja
+s|42.77594|18.94944|VOLI
+h|42.77719|18.95063|Remedia
+c|42.77355|18.94865|Spomenik Ljubu Čupiću
+f|42.77228|18.95043|Форест
+f|42.77506|18.95056|Pekara Božović
+f|42.77293|18.94997|NK Pub
+s|42.77245|18.95076|Maja
+s|42.77264|18.95050|Slatka kuća
+s|42.77253|18.95065|Volcano
+s|42.77253|18.95061|Urban
+s|42.77463|18.94845|Gradska Knjizara
+s|42.77279|18.94853|One
+f|42.77243|18.94774|Calda
+l|42.77484|18.94727|Kutak za dah
+f|42.77483|18.94928|La Parisienne
+s|42.77493|18.94908|Bar-Kod Shop
+f|42.77357|18.94764|Caffe Bar Llama
+f|42.77454|18.94707|Gyros City
+f|42.77757|18.94869|Jerry Pub
+s|42.77718|18.95055|Meridianbet
+s|42.77607|18.94838|Kina butik
+f|42.77719|18.95024|Fontana 7
+f|42.77709|18.95090|Tani
+s|42.77723|18.95024|Zlatara Kostić
+s|42.77708|18.95075|Veš Ratka
+s|42.77854|18.95069|Lucky kids
+s|42.77610|18.94823|Dream
+s|42.77732|18.95028|Jolly
+s|42.77716|18.95037|Madonna
+s|42.77718|18.95031|ProMobil
+f|42.77804|18.94756|Maja
+s|42.77650|18.94693|Dambo
+s|42.77790|18.94747|Krnovo D.O.O
+s|42.77861|18.95072|Lucky toys
+s|42.77613|18.94805|Grmeč
+s|42.77559|18.94818|m:tel
+f|42.77496|18.94701|Caffeine Coffee Shop Nikšić
+c|42.77212|18.95061|Turistička organizacija Nikšić
+s|42.77446|18.94695|Citiwell
+f|42.77434|18.94706|Sofritto
+v|42.78032|18.94057|Eko
+v|42.78035|18.94589|Sindikat prosvjete Nikšić
+c|42.78439|18.94339|Stan na dan
+f|42.78028|18.94822|Piccoletto
+s|42.78334|18.95188|Franca
+s|42.78474|18.94916|Jelma doo niksic
+e|42.77988|18.95151|OŠ "Ratko Žarić"
+f|42.77904|18.95055|Pekara Tončić
+s|42.77946|18.95109|Jacka D.O.O
+s|42.78055|18.94831|Elektro Frigo
+s|42.77876|18.95060|Tobacco & Press
+v|42.77258|18.95580|Policijska stanica Nikšić
+l|42.77216|18.95699|Šik Javorak
+c|42.77419|18.95311|Scena 213
+s|42.77564|18.95357|Zodijak
+f|42.77598|18.95306|Eagle
+f|42.77333|18.95677|Nutricia
+f|42.77663|18.95303|La Perla
+s|42.77733|18.95851|Elektro Šaraf 1
+c|42.77421|18.95340|Hotel Yugoslavia
+c|42.77322|18.95320|Lux Apartment
+v|42.77316|18.95972|Samousluzna perionica
+e|42.77305|18.96453|OŠ "Mileva Lajović - Lalatović"
+f|42.77526|18.96473|San
+s|42.77360|18.96499|Servis Za Bicikla Cero
+c|42.77869|18.96331|Frile
+c|42.77529|18.96945|Belette
+s|42.78021|18.92355|Voronov
+f|42.78033|18.92039|Caffe Grill Astacus
+s|42.78584|18.91936|BikeWorkshop by Zoran
+v|42.77002|18.94703|Autobuska stanica Nikšić
+w|42.76673|18.95435|Montenegrin Orthodox church
+s|42.78203|18.93426|Ramel
+h|42.77752|18.94420|Opšta bolnica Nikšić
+w|42.77739|18.94608|Džamija
+v|42.77308|18.94354|Vatrogasna stanica Nikšić
+c|42.77457|18.94184|Bedem
+v|42.77461|18.95014|Gradska pijaca
+f|42.77235|18.94762|The HOUSE Pub - Beer & Bike
+e|42.77850|18.94933|Lastavica
+v|42.77620|18.94750|Tehnopolis
+s|42.77847|18.95110|stara štamparija Kole
+v|42.77702|18.94686|Nikšićka banka 1901.
+v|42.77566|18.95012|Opština Nikšić
+s|42.77600|18.95035|Robna kuća Nikšićanka
+c|42.77648|18.95086|Hotel Onogošt
+v|42.77616|18.95226|Osnovni sud
+e|42.77798|18.95245|Centralni vrtić
+c|42.77413|18.95313|Sindcel
+e|42.77601|18.94633|OŠ "Olga Golović"
+v|42.77473|18.95314|Vjenniko petrol
+e|42.78178|18.94186|Gimnazija "Stojan Cerović"
+l|42.78418|18.95154|Fudbalski Klub Čelik
+v|42.77902|18.95123|Pošta 81402
+l|42.78132|18.95088|Sportski centar
+e|42.78004|18.94909|Muzička škola "Dara Čokorilo"
+c|42.79391|18.93418|Hotel Marshal
+w|42.78587|18.94390|crkva svetih Ćirila i Metodija
+e|42.77623|18.95459|OŠ "Luka Simonović"
+e|42.77425|18.95493|Filozofski fakultet
+l|42.78491|18.95376|Gradski stadion Nikšić</script>
+<script>
+{
+// ===== timetable =====
+const NM={stanica:"Autobuska stanica",vprol:"V Proleterska",teh:"Tehnička škola",mileva:"OŠ „Mileva Lajović Lalatović“",rbp:"Rifata Burdževića (Pumpa za gas)",rbs:"Rifata Burdževića (Sigurna ženska kuća)",rbv:"Rifata Burdževića (Vrtić)",jkov:"Ul. Jovana Kovačevića",mz:"Ul. Mojkovačkih žrtava (Dom MZ)",jbt:"Ul. Josipa Broza Tita",ratko:"OŠ „Ratko Žarić“",posta:"Nova pošta",domrev:"Dom revolucije",bnm:"Bolnica (Ul. Nika Miljanića)",bvm:"Bolnica (Ul. Vuka Mićunovića)",bsk:"Bolnica (Ul. Stojana Kovačevića)",zemp:"Zempolje",vmic:"Ul. Vuka Mićunovića",gimn:"Gimnazija",ribar:"OŠ „Braća Ribar“",duklo:"Duklo",pilana:"Ćemenca Pilana",obala:"Ul. Obala Bistrice",perun:"Ćemenac „Most Perunovića“",katol:"Katolička crkva",dalm:"II Dalmatinska",centro:"Centrokop",dif:"DIF"};
+const LINES={"22":{to:"Humci",stops:["stanica","vprol","teh","mileva","rbp","rbs","rbv","jkov","mz","jbt","ratko","posta","domrev","bnm","bvm","bsk","zemp"],off:[0,3,6,9,12,14,16,18,20,22,25,27,31,34,36,39,41]},
+ "23":{to:"Duklo – Ćemenca",stops:["stanica","zemp","vmic","bvm","gimn","ribar","duklo","pilana","obala","perun","katol","dalm","centro","ratko","jbt","dif","teh","vprol"],off:[0,3,4,7,9,11,13,15,17,19,22,25,26,29,32,35,37,40]}};
+const DEP={w:["6:15","7:05","7:50","8:35","11:00","12:15","13:05","13:50","14:45","17:00","18:15","19:05","20:15","21:15"],h:["6:15","7:05","9:15","11:15","12:15","13:15"]};
+const EXC=[["22","w","6:15",12,29],["22","w","6:15",13,32],["22","w","6:15",14,34],["22","w","6:15",15,37],["22","w","6:15",16,39],["22","h","9:15",16,44],["23","h","7:05",7,17]];
+const BACK=3;
+const toM=s=>{const[a,b]=s.split(":").map(Number);return a*60+b};
+const fm=m=>{m=Math.round(m);return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")};
+const TR={w:[],h:[]};
+for(const dt of["w","h"])for(const l in LINES){const L=LINES[l];for(const d of DEP[dt]){const s0=toM(d);const off=L.off.slice();for(const e of EXC)if(e[0]==l&&e[1]==dt&&e[2]==d)off[e[3]]=e[4];const st=L.stops.map((id,i)=>({id,m:s0+off[i],i}));st.push({id:"stanica",m:st[st.length-1].m+BACK,ap:true,end:true,i:L.stops.length});TR[dt].push({l,d,s0,st});}}
+const lineOf={};for(const l in LINES)for(const id of LINES[l].stops)(lineOf[id]=lineOf[id]||new Set()).add(l);
+function easterO(y){const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,mo=Math.floor((d+e+114)/31),da=(d+e+114)%31+1;return Date.UTC(y,mo-1,da+13);}
+function holiday(y,mo,da){const fx={"1-1":"Nova godina","1-2":"Nova godina","1-7":"Božić","1-8":"Božić","5-1":"Praznik rada","5-2":"Praznik rada","5-21":"Dan nezavisnosti","5-22":"Dan nezavisnosti","7-13":"Dan državnosti","7-14":"Dan državnosti"};if(fx[mo+"-"+da])return fx[mo+"-"+da];const df=Math.round((Date.UTC(y,mo-1,da)-easterO(y))/864e5);return({"-2":"Veliki petak","-1":"Velika subota","0":"Vaskrs","1":"Vaskršnji ponedjeljak"})[df]||"";}
+const DN=["nedjelja","ponedjeljak","utorak","srijeda","četvrtak","petak","subota"];
+function nowParts(){const f=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Podgorica",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",weekday:"short"});const p={};for(const x of f.formatToParts(new Date()))p[x.type]=x.value;return{y:+p.year,mo:+p.month,da:+p.day,wd:{Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday],min:+p.hour*60+ +p.minute+ +p.second/60};}
+const st={mode:"auto",tOver:null,sel:null,view:"home",lineOn:{"22":true,"23":true},a:"stanica",b:"gimn",line:"22",run:null,open:false};
+try{const s=JSON.parse(localStorage.getItem("np2")||"{}");if(NM[s.a])st.a=s.a;if(NM[s.b])st.b=s.b;}catch(e){}
+const save=()=>{try{localStorage.setItem("np2",JSON.stringify({a:st.a,b:st.b}))}catch(e){}};
+function ctx(){const n=nowParts();const hol=holiday(n.y,n.mo,n.da);const dt=st.mode=="w"?"w":st.mode=="h"?"h":(hol||n.wd==0||n.wd==6?"h":"w");return{n,hol,dt,t:st.tOver==null?n.min:st.tOver};}
+function nextDT(c){if(st.mode!="auto")return c.dt;const d=new Date(Date.UTC(c.n.y,c.n.mo-1,c.n.da+1));return holiday(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate())||d.getUTCDay()%6==0?"h":"w";}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]);
+const lb=l=>`<span class="lb l${l}">${l}</span>`;
+const $=id=>document.getElementById(id);
+// ===== geometry =====
+const LAT0=42.78,KX=Math.cos(LAT0*Math.PI/180)*111320,KY=110540,LON0=18.95;
+const P=(la,lo)=>[(lo-LON0)*KX,(LAT0-la)*KY];
+function dec(s,pr){s=s.replaceAll("!","\\");const o=[];let i=0,la=0,lo=0;while(i<s.length){for(let k=0;k<2;k++){let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k==0)la+=d;else lo+=d;}o.push(P(la/pr,lo/pr));}return o;}
+const SEC={};for(const id of["base","rt"]){for(const part of $(id).textContent.split("\n#")){const p=part.replace(/^#/,"");const nl=p.indexOf("\n");SEC[p.slice(0,nl).split(" ")[0]]=p.slice(nl+1).trim();}}
+const NAMES=SEC.names.split("|");
+const ROADS=SEC.roads.split("\n").map(r=>{const[c,n,e]=r.split(" ");return{c,n:n=="-"?null:NAMES[parseInt(n,36)],p:dec(e,1e5)}});
+const AREAS=SEC.areas.split("\n").map(r=>{const[c,e]=r.split(" ");return{c,p:dec(e,1e5)}});
+const WATER=SEC.water.split("\n").map(r=>{const[c,e]=r.split(" ");return{c,p:dec(e,1e5)}});
+const RAIL=SEC.rail.split("\n").map(e=>dec(e,1e5));
+const ROUTE={};const STOPS=[];const COL={"22":"#d93025","23":"#1a5fd6"};
+for(const l of["22","23"]){const p=dec(SEC["route"+l],1e5);const cum=[0];for(let i=1;i<p.length;i++)cum.push(cum[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+ const sp=SEC["stops"+l].split("\n").map(r=>{const[id,la,lo]=r.split(" ");return{id,q:P(+la,+lo)}});
+ let k0=0;const sd=sp.map((s,j)=>{if(j==sp.length-1)return cum[cum.length-1];let best=1e9,bd=0,bk=k0;for(let k=k0;k<p.length-1;k++){const a=p[k],b=p[k+1];const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;let t=((s.q[0]-a[0])*dx+(s.q[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+dx*t-s.q[0],a[1]+dy*t-s.q[1]);if(d<best-0.01){best=d;bd=cum[k]+Math.sqrt(L2)*t;bk=k;}if(d>best+400)break;}k0=bk;return bd;});
+ ROUTE[l]={p,cum,sd};
+ sp.slice(0,-1).forEach((s,j)=>STOPS.push({id:s.id,q:s.q,line:l,d:sd[j]}));}
+function at(l,d){const r=ROUTE[l];d=Math.max(0,Math.min(d,r.cum[r.cum.length-1]));let lo=0,hi=r.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(r.cum[m]<=d)lo=m;else hi=m;}const f=(d-r.cum[lo])/((r.cum[hi]-r.cum[lo])||1);return[r.p[lo][0]+(r.p[hi][0]-r.p[lo][0])*f,r.p[lo][1]+(r.p[hi][1]-r.p[lo][1])*f];}
+function busPos(r,t){const s=r.st;if(t<s[0].m||t>=s[s.length-1].m)return null;for(let k=0;k<s.length-1;k++)if(t>=s[k].m&&t<s[k+1].m){const f=(t-s[k].m)/Math.max(1,s[k+1].m-s[k].m);const R=ROUTE[r.l];return{k,f,d:R.sd[k]+(R.sd[k+1]-R.sd[k])*f};}return null;}
+const AREALBL=[["Centar",42.7741,18.9486],["Humci",42.7826,18.9735],["Rastoci",42.7845,18.9455],["Duklo",42.7962,18.9318],["Ćemenca",42.7905,18.9395],["Bistrica",42.7895,18.9590],["Zempolje",42.7720,18.9420],["Trebjesa",42.7685,18.9560]].map(a=>({t:a[0],q:P(a[1],a[2])}));
+const PRI={h:0,e:1,w:2,c:3,v:4,l:5,f:6,s:7};const PC={f:"#e8710a",s:"#1967d2",h:"#d01884",e:"#8d6e63",w:"#5f6368",c:"#12858f",l:"#188038",v:"#5c6bc0"};
+const BIG=/bolnica|gimnazija|stadion|autobuska stanica|opština|pozorište|fakultet|saborna|dvorac|crkva|pijaca|sud\b|policij|vatrogas|OŠ /i;
+const POIS=$("poi").textContent.trim().split("\n").map(r=>{const[c,la,lo,...n]=r.split("|");const name=n.join("|");return{c,q:P(+la,+lo),n:name,big:BIG.test(name)}}).sort((a,b)=>(b.big-a.big)||PRI[a.c]-PRI[b.c]);
+// ===== map view =====
+const cv=$("map"),g=cv.getContext("2d");let W=0,H=0,DPR=1;
+const V={s:0.2,x:0,y:0};// screen = (q - [x,y]) * s + [W/2,H/2]
+const FIT=(()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l in ROUTE)for(const q of ROUTE[l].p){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}return[x0,y0,x1,y1];})();
+function fit(){const sheetH=innerWidth<900?110:0;const s=Math.min((W-40)/(FIT[2]-FIT[0]),(H-sheetH-90)/(FIT[3]-FIT[1]));V.s=s;V.x=(FIT[0]+FIT[2])/2;V.y=(FIT[1]+FIT[3])/2+(sheetH-40)/2/s;}
+const SX=q=>(q[0]-V.x)*V.s+W/2,SY=q=>(q[1]-V.y)*V.s+H/2;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+const RW={P:[14,3],S:[12,2.6],T:[10,2.2],U:[8,1.8],R:[6.5,1.3],V:[4,.7],W:[4,.9]};
+const ORDER=["V","W","R","U","T","S","P"];
+const AC={g:"#cdebc4",f:"#bfe0b3",c:"#d5e6cc",w:"#aadaff",p:"#c6e9c0",h:"#efe6dc"};
+let dirty=true;const req=()=>{dirty=true;};
+function path(pts,close){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);if(close)g.closePath();}
+function draw(){const c=ctx();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#f3f1ec";g.fillRect(0,0,W,H);
+ const s=V.s;g.setTransform(DPR*s,0,0,DPR*s,DPR*(W/2-V.x*s),DPR*(H/2-V.y*s));
+ const vx0=V.x-W/2/s-50,vx1=V.x+W/2/s+50,vy0=V.y-H/2/s-50,vy1=V.y+H/2/s+50;
+ for(const a of AREAS){g.fillStyle=AC[a.c]||"#e0e0e0";path(a.p,true);g.fill();}
+ g.lineCap="round";g.lineJoin="round";
+ for(const w of WATER){g.strokeStyle="#aadaff";g.lineWidth=Math.max(w.c=="r"?3:1.5,(w.c=="r"?14:4)*s)/s;path(w.p);g.stroke();}
+ const vis=r=>{for(const q of r.p)if(q[0]>vx0&&q[0]<vx1&&q[1]>vy0&&q[1]<vy1)return true;return false;};
+ const R=ROADS.filter(vis);
+ for(const pass of[0,1])for(const cl of ORDER){const w=RW[cl];const px=Math.max(w[1],w[0]*s);if(cl=="V"&&s<0.12)continue;
+  g.strokeStyle=pass==0?(cl=="P"?"#e8b84a":"#d6d3cc"):(cl=="P"?"#fde293":cl=="W"?"#f6f4ef":"#ffffff");g.lineWidth=(pass==0?px+(px>2?1.6:0.8):px)/s;
+  if(pass==0&&px<1.6)continue;
+  for(const r of R)if(r.c==cl){path(r.p);g.stroke();}}
+ g.setLineDash([6/s,5/s]);g.strokeStyle="#a9a59e";g.lineWidth=1.4/s;for(const r of RAIL){path(r);g.stroke();}g.setLineDash([]);
+ g.setTransform(DPR,0,0,DPR,0,0);
+ const rb=[];const rhit=(x,y,w,h)=>{for(const b of rb)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return true;rb.push([x,y,w,h]);return false;};g.textBaseline="middle";
+ // road names
+ if(s>0.28){g.font="12px Roboto,system-ui,sans-serif";const seen={};
+  for(const r of R){if(!r.n)continue;if(r.c=="V"||r.c=="W")continue;if((r.c=="R")&&s<0.55)continue;let bi=-1,bl=0;for(let i=0;i<r.p.length-1;i++){const dx=(r.p[i+1][0]-r.p[i][0])*s,dy=(r.p[i+1][1]-r.p[i][1])*s;const L=Math.hypot(dx,dy);if(L>bl){bl=L;bi=i;}}
+   const tw=g.measureText(r.n).width;if(bl<tw+16)continue;const a=r.p[bi],b=r.p[bi+1];const x=(SX(a)+SX(b))/2,y=(SY(a)+SY(b))/2;if(x<0||x>W||y<0||y>H)continue;
+   if((seen[r.n]||[]).some(q=>Math.hypot(q[0]-x,q[1]-y)<220))continue;let ang=Math.atan2(SY(b)-SY(a),SX(b)-SX(a));if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
+   const bw=Math.abs(Math.cos(ang))*tw+Math.abs(Math.sin(ang))*14,bh=Math.abs(Math.sin(ang))*tw+Math.abs(Math.cos(ang))*14;if(rhit(x-bw/2,y-bh/2,bw,bh))continue;(seen[r.n]=seen[r.n]||[]).push([x,y]);
+   g.save();g.translate(x,y);g.rotate(ang);g.textAlign="center";g.lineWidth=3;g.strokeStyle="rgba(255,255,255,.95)";g.strokeText(r.n,0,0);g.fillStyle="#5f6368";g.fillText(r.n,0,0);g.restore();}}
+ // points of interest (dots under the transit overlay)
+ const poiOn=p=>p.big?s>=0.45:s>=0.9;
+ for(const p of POIS){if(!poiOn(p))continue;const x=SX(p.q),y=SY(p.q);if(x<-10||x>W+10||y<-10||y>H+10)continue;g.beginPath();g.arc(x,y,p.big?5:4,0,7);g.fillStyle=PC[p.c];g.fill();g.lineWidth=1.5;g.strokeStyle="#fff";g.stroke();}
+ // routes (offset in screen space)
+ const lw=Math.max(4,Math.min(8,6*s+3));LW=lw;
+ const selL=st.sel?st.sel.l:null;const alpha=l=>selL&&selL!=l?0.22:1;
+ const order=selL=="23"?["22","23"]:["23","22"];
+ for(const l of order){if(!st.lineOn[l])continue;g.globalAlpha=alpha(l);const pts=ROUTE[l].p.map(q=>[SX(q),SY(q)]);const o=offs(pts,lw*0.55);
+  g.strokeStyle="#fff";g.lineWidth=lw+3;path(o);g.stroke();g.strokeStyle=COL[l];g.lineWidth=lw;path(o);g.stroke();arrows(o,l);}
+ g.globalAlpha=1;
+ const boxes=[];const hit=(x,y,w,h)=>{for(const b of boxes)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return true;boxes.push([x,y,w,h]);return false;};
+ // stops: every line has its own circle
+ const rS=Math.max(4,Math.min(8,4+s*4));
+ for(const p of STOPS)p.xy=stopXY(p);
+ for(let it=0;it<2;it++)for(let i=0;i<STOPS.length;i++)for(let j=i+1;j<STOPS.length;j++){const A=STOPS[i],B=STOPS[j];if(A.line==B.line)continue;let dx=B.xy[0]-A.xy[0],dy=B.xy[1]-A.xy[1];const d=Math.hypot(dx,dy),m=2*rS+3;if(d>=m)continue;if(d<0.01){dx=1;dy=0;}else{dx/=d;dy/=d;}const k=(m-d)/2;A.xy=[A.xy[0]-dx*k,A.xy[1]-dy*k];B.xy=[B.xy[0]+dx*k,B.xy[1]+dy*k];}
+ for(const l of order){if(!st.lineOn[l])continue;g.globalAlpha=alpha(l);
+  for(const p of STOPS){if(p.line!=l)continue;const[x,y]=p.xy;if(x<-20||x>W+20||y<-20||y>H+20)continue;const sel=st.sel&&st.sel.id==p.id&&st.sel.l==l;const r=sel?rS+4:rS;
+   g.beginPath();g.arc(x,y,r,0,7);g.fillStyle="#fff";g.fill();g.lineWidth=sel?4:2.5;g.strokeStyle=COL[l];g.stroke();
+   if(sel){g.beginPath();g.arc(x,y,r-4,0,7);g.fillStyle=COL[l];g.fill();}}}
+ g.globalAlpha=1;
+ g.textBaseline="middle";
+ const label=(t,x,y,font,col,halo=3)=>{g.font=font;const w=g.measureText(t).width;if(hit(x-w/2-2,y-9,w+4,18))return;g.lineWidth=halo;g.strokeStyle="rgba(255,255,255,.95)";g.lineJoin="round";g.textAlign="center";g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);};
+ if(st.sel){const p=STOPS.find(p=>p.id==st.sel.id&&p.line==st.sel.l);if(p){const[x,y]=p.xy||stopXY(p);label(NM[p.id],x,y-rS-16,"500 14px Roboto,system-ui,sans-serif","#202124",4);}}
+ // buses
+ for(const r of TR[c.dt]){if(!st.lineOn[r.l])continue;const b=busPos(r,c.t);if(!b)continue;const q=at(r.l,b.d);const x=SX(q),y=SY(q);g.globalAlpha=alpha(r.l);
+  const qa=at(r.l,b.d-8),qb=at(r.l,b.d+8);const ha=Math.atan2(SY(qb)-SY(qa),SX(qb)-SX(qa));g.save();g.translate(x,y);g.rotate(ha);g.beginPath();g.moveTo(21,0);g.lineTo(9,-8);g.lineTo(9,8);g.closePath();g.fillStyle=COL[r.l];g.strokeStyle="#fff";g.lineWidth=2;g.lineJoin="round";g.stroke();g.fill();g.restore();g.beginPath();g.arc(x,y,13,0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(x,y,11,0,7);g.fillStyle=COL[r.l];g.fill();
+  g.fillStyle="#fff";g.font="700 11px Roboto,system-ui,sans-serif";g.textAlign="center";g.fillText(r.l,x,y+.5);if(alpha(r.l)==1)hit(x-13,y-13,26,26);}
+ g.globalAlpha=1;
+ if(ME){const x=SX(ME.q),y=SY(ME.q);const ra=Math.max(9,ME.acc*V.s);if(ra<400){g.beginPath();g.arc(x,y,ra,0,7);g.fillStyle="rgba(26,115,232,.13)";g.fill();}g.beginPath();g.arc(x,y,9,0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(x,y,6.5,0,7);g.fillStyle="#1a73e8";g.fill();hit(x-9,y-9,18,18);}
+ if(s>0.45){for(const p of STOPS){if(!st.lineOn[p.line]||alpha(p.line)<1)continue;if(st.sel&&st.sel.id==p.id&&st.sel.l==p.line)continue;const[x,y]=p.xy||stopXY(p);if(x<0||x>W||y<0||y>H)continue;label(NM[p.id],x,y-rS-11,"500 12px Roboto,system-ui,sans-serif","#3c4043");}}
+ for(const p of POIS){if(!poiOn(p))continue;if(!p.big&&s<1.2)continue;const x=SX(p.q),y=SY(p.q);if(x<0||x>W||y<0||y>H)continue;g.font=(p.big?"500 12px":"11px")+" Roboto,system-ui,sans-serif";const w=g.measureText(p.n).width;if(hit(x+7,y-8,w+4,16))continue;g.textAlign="left";g.lineWidth=3;g.strokeStyle="rgba(255,255,255,.95)";g.strokeText(p.n,x+8,y);g.fillStyle=PC[p.c];g.fillText(p.n,x+8,y);}
+ for(const a of AREALBL){const x=SX(a.q),y=SY(a.q);if(x<0||x>W||y<0||y>H)continue;if(s<0.15&&a.t!="Centar")continue;label(a.t,x,y,"500 "+(s>0.4?14:13)+"px Roboto,system-ui,sans-serif","#5f6368");}
+ dirty=false;}
+function offs(pts,d){const n=pts.length,o=[];for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[Math.min(n-1,i+1)];let nx=0,ny=0;for(const[u,v]of[[a,b],[b,c]]){const dx=v[0]-u[0],dy=v[1]-u[1],L=Math.hypot(dx,dy);if(L>0){nx+=-dy/L;ny+=dx/L;}}const L=Math.hypot(nx,ny)||1;o.push([b[0]+nx/L*d,b[1]+ny/L*d]);}return o;}
+function arrows(o,l){const SP=100;let next=SP/2,run=0;g.fillStyle="#fff";for(let i=1;i<o.length;i++){const dx=o[i][0]-o[i-1][0],dy=o[i][1]-o[i-1][1],L=Math.hypot(dx,dy);if(L<0.01)continue;const a=Math.atan2(dy,dx);while(run+L>=next){const f=(next-run)/L;const x=o[i-1][0]+dx*f,y=o[i-1][1]+dy*f;if(x>-10&&x<W+10&&y>-10&&y<H+10){g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(3.5,0);g.lineTo(-2.5,-3);g.lineTo(-2.5,3);g.closePath();g.fill();g.restore();}next+=SP;}run+=L;}}
+let LW=6;
+function stopXY(p){const x=SX(p.q),y=SY(p.q);const l=p.line;const d=p.d;const a=at(l,d-6),b=at(l,d+6);const dx=SX(b)-SX(a),dy=SY(b)-SY(a),L=Math.hypot(dx,dy)||1;const o=LW*0.55+LW/2+1;return[x-dy/L*o,y+dx/L*o];}
+function loop(){if(dirty)draw();requestAnimationFrame(loop);}
+// ===== interaction =====
+const ptr=new Map();let moved=0,pinch=0,downAt=0,lastTap=0;
+const zoomAt=(f,x,y)=>{const ns=Math.max(0.06,Math.min(5,V.s*f));const qx=V.x+(x-W/2)/V.s,qy=V.y+(y-H/2)/V.s;V.s=ns;V.x=qx-(x-W/2)/ns;V.y=qy-(y-H/2)/ns;req();};
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downAt=Date.now();if(ptr.size==2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+cv.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;const pr=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==1){const dx=e.clientX-pr[0],dy=e.clientY-pr[1];moved+=Math.abs(dx)+Math.abs(dy);V.x-=dx/V.s;V.y-=dy/V.s;req();}
+ else{const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0)zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99;}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;};
+cv.addEventListener("pointerup",e=>{const was=ptr.size;up(e);if(was==1&&moved<8&&Date.now()-downAt<500){const now=Date.now();if(now-lastTap<300){zoomAt(2,e.clientX,e.clientY);lastTap=0;return;}lastTap=now;tap(e.clientX,e.clientY);}});
+cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*0.0018),e.clientX,e.clientY);},{passive:false});
+$("zIn").onclick=()=>zoomAt(1.6,W/2,H/2);$("zOut").onclick=()=>zoomAt(1/1.6,W/2,H/2);$("zFit").onclick=()=>{fit();req();};
+function tap(x,y){let best=null,bd=24;for(const p of STOPS){if(!st.lineOn[p.line])continue;const sxy=p.xy||stopXY(p);const d=Math.hypot(sxy[0]-x,sxy[1]-y);if(d<bd){bd=d;best=p;}}
+ if(best){openStop(best.id,best.line);return;}
+ const c=ctx();for(const r of TR[c.dt]){const b=busPos(r,c.t);if(!b||!st.lineOn[r.l])continue;const q=at(r.l,b.d);if(Math.hypot(SX(q)-x,SY(q)-y)<18){st.line=r.l;st.run=r.d;openLines(true);return;}}
+ if(st.view!="home"){home();}else if(st.open){st.open=false;renderSheet();}}
+for(const l of["22","23"])$("t"+l).onclick=()=>{st.lineOn[l]=!st.lineOn[l];$("t"+l).classList.toggle("off",!st.lineOn[l]);$("t"+l).setAttribute("aria-pressed",st.lineOn[l]);req();};
+// ===== sheet =====
+const inMin=d=>d<=0?"sada":d<60?Math.ceil(d)+"<small>min</small>":Math.floor(d/60)+"<small>h</small> "+Math.ceil(d%60)+"<small>min</small>";
+function dayText(c){return st.mode=="auto"?(DN[c.n.wd][0].toUpperCase()+DN[c.n.wd].slice(1)+(c.hol?" · "+c.hol:"")+" · "+(c.dt=="w"?"radni dan":"vikend/praznik")):(c.dt=="w"?"Red vožnje: radni dan":"Red vožnje: vikend/praznik");}
+function openStop(id,l){st.sel={id,l};st.view="stop";st.open=true;renderSheet();req();}
+function home(){st.sel=null;st.view="home";st.open=false;renderSheet();req();}
+function openLines(){st.view="lines";st.open=true;renderSheet();req();}
+function stopHtml(id,c,only){const l=only;const i=LINES[l].stops.indexOf(id);const nxt=LINES[l].stops.slice(i+1,i+3).map(x=>NM[x]);if(i+1>=LINES[l].stops.length)nxt.push("Autobuska stanica");
+ const times=TR[c.dt].filter(r=>r.l==l).map(r=>r.st[i].m);const upc=times.filter(m=>m>=c.t-0.5);
+ let h="";
+ let tgt,lbl,tm;
+ if(upc.length){tgt=upc[0];lbl="Sljedeći autobus";tm=fm(upc[0]);}
+ else{const r0=TR[nextDT(c)].find(r=>r.l==l);tgt=1440+r0.st[i].m;lbl="Danas više nema polazaka · prvi sjutra";tm=fm(r0.st[i].m);}
+ h+=`<div class="nb" style="--tint:${l=="22"?"#fce8e6":"#e8f0fe"};--lc2:${COL[l]}"><span class="k">${lbl}</span><span class="tm">${tm}</span><span class="cd" id="cd" data-t="${tgt}">${cdText(tgt-c.t)}</span></div>`;
+ if(upc.length>1)h+=`<div class="then">Zatim: <b>${upc.slice(1,4).map(fm).join("</b> · <b>")}</b></div>`;
+ h+=`<details class="in"><summary>Svi polasci danas (${times.length})</summary><div class="times">${times.map(m=>`<span class="${m<c.t-0.5?"p":m==upc[0]?"n":""}">${fm(m)}</span>`).join("")}</div></details>`;
+ return h;}
+function cdText(dm){if(dm<=0.5&&dm>-0.5)return"<b>stiže sada</b>";const s=Math.max(0,Math.round(dm*60));const hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;
+ const f=(n,a,b,c)=>{const d=n%10,e=n%100;return"<b>"+n+"</b> "+(d==1&&e!=11?a:d>=2&&d<=4&&(e<12||e>14)?b:c);};
+ const parts=[];if(hh)parts.push(f(hh,"sat","sata","sati"));if(hh||mm)parts.push(f(mm,"minut","minuta","minuta"));parts.push(f(ss,"sekundu","sekunde","sekundi"));
+ return"za "+(parts.length>1?parts.slice(0,-1).join(", ")+" i "+parts[parts.length-1]:parts[0]);}
+function idxFrom(r,id){for(let i=0;i<r.st.length;i++)if(r.st[i].id==id&&!r.st[i].end)return i;return -1;}
+function idxTo(r,id,f){for(let i=f+1;i<r.st.length;i++)if(r.st[i].id==id)return i;return -1;}
+function plan(a,b,t,dt){const T=TR[dt],out=[];
+ for(const r of T){const i=idxFrom(r,a);if(i<0||r.st[i].m<t)continue;const j=idxTo(r,b,i);if(j>0)out.push({dep:r.st[i].m,arr:r.st[j].m,legs:[[r,i,j]]});
+  for(let k=i+1;k<r.st.length;k++){const x=r.st[k].id;if(!(lineOf[x].size>1)||x==b)continue;for(const r2 of T){if(r2===r)continue;const p=idxFrom(r2,x);if(p<0||r2.st[p].m<r.st[k].m||r2.st[p].m-r.st[k].m>25)continue;const q=idxTo(r2,b,p);if(q<0)continue;out.push({dep:r.st[i].m,arr:r2.st[q].m,legs:[[r,i,k],[r2,p,q]]});}}}
+ out.sort((x,y)=>x.arr-y.arr||x.legs.length-y.legs.length||y.dep-x.dep);const res=[];for(const o of out){if(res.some(p=>p.dep>=o.dep&&p.arr<=o.arr))continue;res.push(o);if(res.length==3)break;}return res.sort((x,y)=>x.dep-y.dep);}
+function opts(v){return Object.keys(NM).sort((x,y)=>x=="stanica"?-1:y=="stanica"?1:NM[x].localeCompare(NM[y],"sr")).map(id=>`<option value="${id}"${id==v?" selected":""}>${esc(NM[id])}</option>`).join("");}
+function planHtml(c){let h=`<div class="row"><div><label class="f" for="pA">Od</label><select id="pA">${opts(st.a)}</select></div><button class="sw" id="pSw" aria-label="Zamijeni">⇅</button></div><label class="f" for="pB">Do</label><select id="pB">${opts(st.b)}</select>`;
+ if(st.a==st.b)return h;const res=plan(st.a,st.b,c.t,c.dt);if(!res.length)h+=`<p class="note">Danas više nema veze.</p>`;
+ for(const o of res){h+=`<div class="opt"><div class="t">${fm(o.dep)} → ${fm(o.arr)}</div><div class="m">za ${Math.max(0,Math.round(o.dep-c.t))} min · vožnja ${o.arr-o.dep} min${o.legs.length>1?" · presjedanje":""}</div>`;
+  for(const[r,i,j]of o.legs)h+=`<div class="leg">${lb(r.l)}<span>${fm(r.st[i].m)} ${esc(NM[r.st[i].id])} → ${fm(r.st[j].m)} ${esc(r.st[j].end?"Autobuska stanica":NM[r.st[j].id])}</span></div>`;h+="</div>";}
+ return h;}
+function lineHtml(c){const R=TR[c.dt].filter(r=>r.l==st.line);if(!st.run||!R.some(r=>r.d==st.run))st.run=(R.find(r=>c.t<=r.st[r.st.length-1].m)||R[R.length-1]).d;const r=R.find(x=>x.d==st.run);const b=busPos(r,c.t);
+ let h=`<div class="seg">${["22","23"].map(l=>`<button data-line="${l}" aria-pressed="${l==st.line}">${lb(l)} ${LINES[l].to}</button>`).join("")}</div><div class="deps">${R.map(x=>`<button data-run="${x.d}" aria-pressed="${x.d==st.run}" class="${x.st[x.st.length-1].m<c.t?"past":""}">${x.d}</button>`).join("")}</div>`;
+ h+=`<ol class="st" data-line="${st.line}" style="--lc:${st.line=="22"?"var(--c22)":"var(--c23)"}">${r.st.map((s,k)=>`<li data-id="${s.id}" class="${(b?k<=b.k:s.m<c.t)?"done ":""}${b&&b.k==k?"here":""}"><span class="t">${s.ap?"~":""}${fm(s.m)}</span><span class="d"></span><span>${esc(s.end?"Autobuska stanica":NM[s.id])}</span></li>`).join("")}</ol>`;return h;}
+function setHd(t,sub,x){$("ttl").innerHTML=esc(t)+(sub?`<span class="sm">${sub}</span>`:"");$("x").hidden=!x;}
+function renderSheet(){const c=ctx();const bd=$("bd");
+ if(st.view=="stop"){const s=st.sel;const other=[...lineOf[s.id]].filter(x=>x!=s.l);setHd(NM[s.id],`<span class="lb l${s.l}" style="transform:scale(.85);vertical-align:-2px">${s.l}</span> Linija ${s.l} · ${LINES[s.l].to}`,true);bd.hidden=false;bd.innerHTML=stopHtml(s.id,c,s.l)+(other.length?`<p class="note">Ista stanica postoji i na liniji ${other[0]}, posebno na mapi.</p>`:"");}
+ else if(st.view=="lines"){setHd("Trasa i vremena",dayText(c),true);bd.hidden=false;bd.innerHTML=lineHtml(c);}
+ else{setHd("Dodirni stanicu na mapi",dayText(c)+" · "+(c.dt=="w"?"6:15–21:15":"6:15–13:15"),false);bd.hidden=!st.open;if(st.open)bd.innerHTML=
+  `<details><summary>Od – do</summary><div id="plan">${planHtml(c)}</div></details>`+
+  `<details><summary>Trasa i vremena linija</summary><div id="lines">${lineHtml(c)}</div></details>`+
+  `<details><summary>Drugi dan ili vrijeme</summary><div class="seg">${[["auto","Danas"],["w","Radni dan"],["h","Vikend/praznik"]].map(([k,t])=>`<button data-mode="${k}" aria-pressed="${st.mode==k}">${t}</button>`).join("")}</div><label class="f" for="tIn">Vrijeme</label><div class="row"><div><input id="tIn" type="time" value="${String(Math.floor(c.t/60)).padStart(2,"0")}:${String(Math.floor(c.t%60)).padStart(2,"0")}"></div><button class="sw" id="tNow" style="width:auto;padding:0 12px">Sada</button></div><p class="note">Praznici: Nova godina, Božić, Vaskrs, 1. maj, Dan nezavisnosti, Dan državnosti. Lokacije stanica su približne.</p></details>`;}
+ }
+$("hd").onclick=e=>{if(e.target.id=="x"){home();return;}if(st.view=="home"){st.open=!st.open;renderSheet();}};
+$("bd").addEventListener("click",e=>{const t=e.target.closest("button,li");if(!t)return;
+ if(t.id=="pSw"){[st.a,st.b]=[st.b,st.a];save();rePlan();return;}
+ if(t.dataset.line){st.line=t.dataset.line;st.run=null;reLines();return;}
+ if(t.dataset.run){st.run=t.dataset.run;reLines();return;}
+ if(t.dataset.mode){st.mode=t.dataset.mode;st.run=null;renderSheet();req();return;}
+ if(t.id=="tNow"){st.tOver=null;renderSheet();req();return;}
+ if(t.tagName=="LI"&&NM[t.dataset.id]){const L=t.closest("ol").dataset.line;const p=STOPS.find(s=>s.id==t.dataset.id&&s.line==L);if(p){V.x=p.q[0];V.y=p.q[1]+(innerWidth<900?H*0.18/V.s:0);if(V.s<0.5)V.s=0.6;}openStop(t.dataset.id,L);}});
+$("bd").addEventListener("change",e=>{const t=e.target;if(t.id=="pA"||t.id=="pB"){st[t.id=="pA"?"a":"b"]=t.value;save();rePlan();}if(t.id=="tIn"&&t.value){st.tOver=toM(t.value);renderSheet();req();}});
+function rePlan(){const el=$("plan");if(el)el.innerHTML=planHtml(ctx());}
+function reLines(){const el=$("lines");if(el)el.innerHTML=lineHtml(ctx());else if(st.view=="lines")$("bd").innerHTML=lineHtml(ctx());}
+window.__np={SX,SY,STOPS,V,req,P};
+// countdown tick
+setInterval(()=>{const el=document.getElementById("cd");if(!el||st.view!="stop"||st.tOver!=null)return;const d=+el.dataset.t-ctx().t;if(d<-0.5){renderSheet();return;}el.innerHTML=cdText(d);},1000);
+// ===== my location (works where the page is allowed to ask: own website, not inside the claude.ai frame) =====
+let ME=null,watching=false;
+const geoOK=!!navigator.geolocation&&(window.top===window.self||(document.featurePolicy&&document.featurePolicy.allowsFeature&&document.featurePolicy.allowsFeature("geolocation")));
+if(geoOK)$("zLoc").hidden=false;
+function toast(m){let d=document.querySelector(".toast");if(!d){d=document.createElement("div");d.className="toast";document.body.appendChild(d);}d.textContent=m;clearTimeout(d._t);d._t=setTimeout(()=>d.remove(),3500);}
+let wantCenter=false;
+$("zLoc").onclick=()=>{wantCenter=true;if(ME&&watching){V.x=ME.q[0];V.y=ME.q[1];if(V.s<0.6)V.s=0.8;req();return;}
+ try{navigator.geolocation.watchPosition(p=>{ME={q:P(p.coords.latitude,p.coords.longitude),acc:p.coords.accuracy};watching=true;if(wantCenter){wantCenter=false;V.x=ME.q[0];V.y=ME.q[1];if(V.s<0.6)V.s=0.8;}req();},e=>{toast(e.code==1?"Lokacija nije dozvoljena. Uključi je u podešavanjima preglednika.":"Lokacija trenutno nije dostupna.");},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});}catch(e){toast("Lokacija nije dostupna na ovoj stranici.");}};
+// ===== boot =====
+resize();fit();renderSheet();loop();
+addEventListener("resize",()=>{resize();req();});
+setInterval(()=>{req();if(st.tOver==null&&st.view!="home"){const y=$("bd").scrollTop;const open=[...document.querySelectorAll("#bd details")].map(d=>d.open);renderSheet();document.querySelectorAll("#bd details").forEach((d,i)=>{if(open[i]!=null)d.open=open[i]});$("bd").scrollTop=y;}},15000);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(req);
+}
+</script>
+</body>
+</html>
