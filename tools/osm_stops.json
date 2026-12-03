@@ -1,0 +1,221 @@
+[
+{
+"type": "node",
+"id": 1789923358,
+"lat": 42.7975413,
+"lon": 18.9021959,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"name": "Krupac",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 1789929398,
+"lat": 42.7801513,
+"lon": 18.940172,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"name": "Vodovod",
+"name:cnr": "Vodovod",
+"name:cnr-Cyrl": "Водовод",
+"name:cnr-Latn": "Vodovod",
+"name:sr": "Водовод",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 2212862397,
+"lat": 42.7822796,
+"lon": 18.9764086,
+"tags": {
+"bus": "yes",
+"public_transport": "stop_position"
+}
+},
+{
+"type": "node",
+"id": 2433906518,
+"lat": 42.7924426,
+"lon": 18.9359478,
+"tags": {
+"bus": "yes",
+"public_transport": "stop_position"
+}
+},
+{
+"type": "node",
+"id": 4462175991,
+"lat": 42.7694408,
+"lon": 18.9489821,
+"tags": {
+"bench": "no",
+"bus": "yes",
+"highway": "bus_stop",
+"name:en": "Park",
+"public_transport": "platform",
+"shelter": "no"
+}
+},
+{
+"type": "node",
+"id": 4462201789,
+"lat": 42.7644029,
+"lon": 18.9525008,
+"tags": {
+"bench": "no",
+"bin": "no",
+"bus": "yes",
+"highway": "bus_stop",
+"public_transport": "platform",
+"shelter": "no"
+}
+},
+{
+"type": "node",
+"id": 4505028589,
+"lat": 42.778989,
+"lon": 18.9419108,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"name:en": "Kvart",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 6591187796,
+"lat": 42.7776101,
+"lon": 18.9426277,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 8595475429,
+"lat": 42.7931784,
+"lon": 18.9248807,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 8595475435,
+"lat": 42.7880763,
+"lon": 18.9283409,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 11148273829,
+"lat": 42.7922971,
+"lon": 18.9359687,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 12128500302,
+"lat": 42.7704541,
+"lon": 18.9461504,
+"tags": {
+"bus": "yes",
+"highway": "bus_stop",
+"outdoor_seating": "no",
+"public_transport": "platform"
+}
+},
+{
+"type": "node",
+"id": 12641575684,
+"lat": 42.7705015,
+"lon": 18.9445582,
+"tags": {
+"name": "Nikšić",
+"public_transport": "stop_position",
+"railway": "stop",
+"train": "yes"
+}
+},
+{
+"type": "node",
+"id": 13926759758,
+"lat": 42.7704364,
+"lon": 18.9461624,
+"tags": {
+"bus": "yes",
+"public_transport": "stop_position"
+}
+},
+{
+"type": "node",
+"id": 14442299761,
+"lat": 42.7704444,
+"lon": 18.9444068,
+"tags": {
+"name": "Nikšić",
+"public_transport": "stop_position",
+"railway": "stop",
+"train": "yes"
+}
+},
+{
+"type": "node",
+"id": 14442299762,
+"lat": 42.7704814,
+"lon": 18.9445049,
+"tags": {
+"name": "Nikšić",
+"public_transport": "stop_position",
+"railway": "stop",
+"train": "yes"
+}
+},
+{
+"type": "way",
+"id": 210742253,
+"lat": 42.7700216,
+"lon": 18.9470332,
+"tags": {
+"amenity": "bus_station",
+"building": "yes",
+"bus": "yes",
+"name": "Autobuska stanica Nikšić",
+"name:cnr": "Autobuska stanica Nikšić",
+"name:cnr-Cyrl": "Аутобуска станица Никшић",
+"name:cnr-Latn": "Autobuska stanica Nikšić",
+"name:sr": "Аутобуска станица Никшић",
+"public_transport": "station"
+}
+},
+{
+"type": "relation",
+"id": 2235940,
+"lat": 42.7835211,
+"lon": 18.925115,
+"tags": {
+"name": "Nikšić-Krupac",
+"ref": "1",
+"route": "bus",
+"type": "route"
+}
+}
+]
