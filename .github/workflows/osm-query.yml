@@ -1,0 +1,22 @@
+name: OSM upit (pomoćni)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/query.overpassql
+      - tools/osm_query.py
+      - .github/workflows/osm-query.yml
+permissions:
+  contents: write
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/osm_query.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/query_result.json
+          git diff --cached --quiet || git commit -m "OSM upit (automatski)"
+          git pull --rebase -q && git push
