@@ -48,6 +48,8 @@ button,select,input{font:inherit;color:inherit}
 .zm{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:grid;gap:0;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
 .zm button{width:44px;height:44px;border:0;background:#fff;font-size:22px;cursor:pointer;color:#5f6368}
 .zm button+button{border-top:1px solid var(--rule)}
+.compass{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 236px);width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;padding:0;display:grid;place-items:center}
+.compass[hidden]{display:none}.compass svg{width:30px;height:30px;display:block}
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.18);max-height:55dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:900px){.sheet{left:16px;right:auto;bottom:16px;width:400px;border-radius:16px;max-height:calc(100dvh - 90px)}}
 .hd{display:flex;align-items:center;gap:10px;padding:8px 12px 6px 16px;cursor:pointer;min-height:50px}
@@ -113,6 +115,7 @@ ol.st li.done{color:#9aa0a6}ol.st li.here .d::after{background:var(--lc)}
 <canvas id="map" aria-label="Mapa gradskog prevoza Nikšić. Dodirni stanicu za polaske."></canvas>
 <div class="chip"><b>Gradski prevoz Nikšić</b><button class="lb l22" id="t22" aria-pressed="true" aria-label="Prikaži liniju 22">22</button><button class="lb l23" id="t23" aria-pressed="true" aria-label="Prikaži liniju 23">23</button></div>
 <div class="zm"><button id="zIn" aria-label="Uvećaj">+</button><button id="zOut" aria-label="Umanji">−</button><button id="zFit" aria-label="Prikaži obje linije"><svg viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zLoc" aria-label="Moja lokacija" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#1a73e8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button><button id="zInfo" aria-label="O stranici"><svg viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="#5f6368"/></svg></button></div>
+<button class="compass" id="zN" aria-label="Okreni mapu na sjever" hidden><svg viewBox="0 0 30 30"><g id="needle"><path d="M15 3l5 12h-10z" fill="#d93025"/><path d="M15 27l-5-12h10z" fill="#9aa0a6"/><circle cx="15" cy="15" r="2" fill="#fff"/></g></svg></button>
 <div class="attr">© OpenStreetMap</div>
 <section class="sheet" id="sheet" aria-live="polite">
   <div class="hd" id="hd"><span class="grab"></span><h2 id="ttl"></h2><button class="x" id="x" aria-label="Zatvori" hidden>×</button></div>
@@ -1738,10 +1741,13 @@ const BIG=/bolnica|gimnazija|stadion|autobuska stanica|opština|pozorište|fakul
 const POIS=$("poi").textContent.trim().split("\n").map(r=>{const[c,la,lo,...n]=r.split("|");const name=n.join("|");return{c,q:P(+la,+lo),n:name,big:BIG.test(name)}}).sort((a,b)=>(b.big-a.big)||PRI[a.c]-PRI[b.c]);
 // ===== map view =====
 const cv=$("map"),g=cv.getContext("2d");let W=0,H=0,DPR=1;
-const V={s:0.2,x:0,y:0};// screen = (q - [x,y]) * s + [W/2,H/2]
+const V={s:0.2,x:0,y:0,r:0};let RC=1,RS=0;
+function setRot(r){r=Math.atan2(Math.sin(r),Math.cos(r));if(Math.abs(r)<0.005)r=0;V.r=r;RC=Math.cos(r);RS=Math.sin(r);const b=document.getElementById("zN");if(b){b.hidden=r==0;const n=document.getElementById("needle");if(n)n.setAttribute("transform","rotate("+(r*180/Math.PI)+" 15 15)");}}
+const toW=(x,y)=>{const dx=(x-W/2)/V.s,dy=(y-H/2)/V.s;return[V.x+dx*RC+dy*RS,V.y-dx*RS+dy*RC];};
+const wOff=(sx,sy,s)=>[(sx*RC+sy*RS)/s,(-sx*RS+sy*RC)/s];// screen = (q - [x,y]) * s + [W/2,H/2]
 const FIT=(()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l in ROUTE)for(const q of ROUTE[l].p){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}return[x0,y0,x1,y1];})();
-function fit(){const sheetH=innerWidth<900?110:0;const s=Math.min((W-40)/(FIT[2]-FIT[0]),(H-sheetH-90)/(FIT[3]-FIT[1]));V.s=s;V.x=(FIT[0]+FIT[2])/2;V.y=(FIT[1]+FIT[3])/2+(sheetH-40)/2/s;}
-const SX=q=>(q[0]-V.x)*V.s+W/2,SY=q=>(q[1]-V.y)*V.s+H/2;
+function fit(){const sheetH=innerWidth<900?110:0;const s=Math.min((W-40)/(FIT[2]-FIT[0]),(H-sheetH-90)/(FIT[3]-FIT[1]));setRot(0);V.s=s;V.x=(FIT[0]+FIT[2])/2;V.y=(FIT[1]+FIT[3])/2+(sheetH-40)/2/s;}
+const SX=q=>((q[0]-V.x)*RC-(q[1]-V.y)*RS)*V.s+W/2,SY=q=>((q[0]-V.x)*RS+(q[1]-V.y)*RC)*V.s+H/2;
 function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
 const RW={P:[14,3],S:[12,2.6],T:[10,2.2],U:[8,1.8],R:[6.5,1.3],V:[4,.7],W:[4,.9]};
 const ORDER=["V","W","R","U","T","S","P"];
@@ -1751,8 +1757,8 @@ let BLD=[];
 function loadBld(){try{fetch("buildings.txt").then(r=>r.ok?r.text():"").then(t=>{if(!t)return;BLD=t.split("\n").filter(Boolean).map(e=>{const p=dec(e,1e5);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of p){if(q[0]<a)a=q[0];if(q[0]>c)c=q[0];if(q[1]<b)b=q[1];if(q[1]>d)d=q[1];}return{p,b:[a,b,c,d]};});req();}).catch(()=>{});}catch(e){}}
 function path(pts,close){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);if(close)g.closePath();}
 function draw(){const c=ctx();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#f3f1ec";g.fillRect(0,0,W,H);
- const s=V.s;g.setTransform(DPR*s,0,0,DPR*s,DPR*(W/2-V.x*s),DPR*(H/2-V.y*s));
- const vx0=V.x-W/2/s-50,vx1=V.x+W/2/s+50,vy0=V.y-H/2/s-50,vy1=V.y+H/2/s+50;
+ const s=V.s;g.setTransform(DPR*s*RC,DPR*s*RS,-DPR*s*RS,DPR*s*RC,DPR*(W/2-s*(RC*V.x-RS*V.y)),DPR*(H/2-s*(RS*V.x+RC*V.y)));
+ const VR=Math.hypot(W,H)/2/s+50,vx0=V.x-VR,vx1=V.x+VR,vy0=V.y-VR,vy1=V.y+VR;
  for(const a of AREAS){g.fillStyle=AC[a.c]||"#e0e0e0";path(a.p,true);g.fill();}
  if(BLD.length&&s>=0.3){g.globalAlpha=Math.min(1,(s-0.3)/0.25);g.beginPath();for(const b of BLD){const x=b.b;if(x[2]<vx0||x[0]>vx1||x[3]<vy0||x[1]>vy1)continue;const q=b.p;g.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();}g.fillStyle="#e6e2db";g.fill();if(s>0.8){g.strokeStyle="#d7d2c9";g.lineWidth=0.8/s;g.stroke();}g.globalAlpha=1;}
  g.lineCap="round";g.lineJoin="round";
@@ -1813,15 +1819,21 @@ function stopXY(p){const x=SX(p.q),y=SY(p.q);const l=p.line;const d=p.d;const a=
 function loop(){if(dirty)draw();requestAnimationFrame(loop);}
 // ===== interaction =====
 const ptr=new Map();let moved=0,pinch=0,downAt=0,lastTap=0;
-const zoomAt=(f,x,y)=>{const ns=Math.max(0.06,Math.min(5,V.s*f));const qx=V.x+(x-W/2)/V.s,qy=V.y+(y-H/2)/V.s;V.s=ns;V.x=qx-(x-W/2)/ns;V.y=qy-(y-H/2)/ns;req();};
-cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downAt=Date.now();if(ptr.size==2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+const keepAt=(q,x,y)=>{const o=wOff(x-W/2,y-H/2,V.s);V.x=q[0]-o[0];V.y=q[1]-o[1];};
+const zoomAt=(f,x,y)=>{const q=toW(x,y);V.s=Math.max(0.06,Math.min(5,V.s*f));keepAt(q,x,y);req();};
+const rotAt=(da,x,y)=>{const q=toW(x,y);setRot(V.r+da);keepAt(q,x,y);req();};
+let ang=0,rotAcc=0,rotOn=false;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downAt=Date.now();if(ptr.size==2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);ang=Math.atan2(b[1]-a[1],b[0]-a[0]);rotAcc=0;rotOn=false;}});
 cv.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;const pr=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
- if(ptr.size==1){const dx=e.clientX-pr[0],dy=e.clientY-pr[1];moved+=Math.abs(dx)+Math.abs(dy);V.x-=dx/V.s;V.y-=dy/V.s;req();}
- else{const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0)zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99;}});
+ if(ptr.size==1){const dx=e.clientX-pr[0],dy=e.clientY-pr[1];moved+=Math.abs(dx)+Math.abs(dy);const o=wOff(dx,dy,V.s);V.x-=o[0];V.y-=o[1];req();}
+ else{const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(pinch>0)zoomAt(d/pinch,mx,my);pinch=d;moved=99;
+  const an=Math.atan2(b[1]-a[1],b[0]-a[0]);let da=an-ang;da=Math.atan2(Math.sin(da),Math.cos(da));ang=an;
+  if(rotOn)rotAt(da,mx,my);else{rotAcc+=da;if(Math.abs(rotAcc)>0.3){rotOn=true;rotAt(rotAcc,mx,my);}}}});
 const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;};
 cv.addEventListener("pointerup",e=>{const was=ptr.size;up(e);if(was==1&&moved<8&&Date.now()-downAt<500){const now=Date.now();if(now-lastTap<300){zoomAt(2,e.clientX,e.clientY);lastTap=0;return;}lastTap=now;tap(e.clientX,e.clientY);}});
 cv.addEventListener("pointercancel",up);
 cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*0.0018),e.clientX,e.clientY);},{passive:false});
+$("zN").onclick=()=>{const r0=V.r,t0=performance.now();const q=toW(W/2,H/2);const step=t=>{const f=Math.min(1,(t-t0)/300),e=1-Math.pow(1-f,3);setRot(r0*(1-e));keepAt(q,W/2,H/2);req();if(f<1)requestAnimationFrame(step);else{setRot(0);req();}};requestAnimationFrame(step);};
 $("zIn").onclick=()=>zoomAt(1.6,W/2,H/2);$("zOut").onclick=()=>zoomAt(1/1.6,W/2,H/2);$("zFit").onclick=()=>{fit();req();};
 function tap(x,y){let best=null,bd=24;for(const p of STOPS){if(!st.lineOn[p.line])continue;const sxy=p.xy||stopXY(p);const d=Math.hypot(sxy[0]-x,sxy[1]-y);if(d<bd){bd=d;best=p;}}
  if(best){openStop(best.id,best.line);return;}
@@ -1887,7 +1899,7 @@ $("bd").addEventListener("click",e=>{const t=e.target.closest("button,li");if(!t
  if(t.dataset.run){st.run=t.dataset.run;reLines();return;}
  if(t.dataset.mode){st.mode=t.dataset.mode;st.run=null;renderSheet();req();return;}
  if(t.id=="tNow"){st.tOver=null;renderSheet();req();return;}
- if(t.tagName=="LI"&&NM[t.dataset.id]){const L=t.closest("ol").dataset.line;const p=STOPS.find(s=>s.id==t.dataset.id&&s.line==L);if(p){V.x=p.q[0];V.y=p.q[1]+(innerWidth<900?H*0.18/V.s:0);if(V.s<0.5)V.s=0.6;}openStop(t.dataset.id,L);}});
+ if(t.tagName=="LI"&&NM[t.dataset.id]){const L=t.closest("ol").dataset.line;const p=STOPS.find(s=>s.id==t.dataset.id&&s.line==L);if(p){if(V.s<0.5)V.s=0.6;const o=wOff(0,innerWidth<900?H*0.18:0,V.s);V.x=p.q[0]+o[0];V.y=p.q[1]+o[1];}openStop(t.dataset.id,L);}});
 $("bd").addEventListener("change",e=>{const t=e.target;if(t.id=="pA"||t.id=="pB"){st[t.id=="pA"?"a":"b"]=t.value;save();rePlan();}if(t.id=="tIn"&&t.value){st.tOver=toM(t.value);renderSheet();req();}});
 function rePlan(){const el=$("plan");if(el)el.innerHTML=planHtml(ctx());}
 function reLines(){const el=$("lines");if(el)el.innerHTML=lineHtml(ctx());else if(st.view=="lines")$("bd").innerHTML=lineHtml(ctx());}
@@ -1903,8 +1915,8 @@ let wantCenter=false;
 function showNearest(){let b=null,bd=1e9;for(const p of STOPS){if(!st.lineOn[p.line])continue;const d=Math.hypot(p.q[0]-ME.q[0],p.q[1]-ME.q[1]);if(d<bd){bd=d;b=p;}}
  if(!b||bd>5000){V.x=ME.q[0];V.y=ME.q[1];if(V.s<0.6)V.s=0.8;req();if(b)toast("Najbliža stanica je udaljena "+(bd/1000).toFixed(1).replace(".",",")+" km.");return;}
  openStop(b.id,b.line,{id:b.id,l:b.line,d:bd});
- const sh=innerWidth<900?$("sheet").offsetHeight:0,dx=Math.abs(b.q[0]-ME.q[0]),dy=Math.abs(b.q[1]-ME.q[1]);
- V.s=Math.max(0.35,Math.min(1.1,(W-100)/(dx||1),(H-sh-170)/(dy||1)));V.x=(b.q[0]+ME.q[0])/2;V.y=(b.q[1]+ME.q[1])/2+(sh-50)/2/V.s;req();}
+ const sh=innerWidth<900?$("sheet").offsetHeight:0,Dx=b.q[0]-ME.q[0],Dy=b.q[1]-ME.q[1],dx=Math.abs(Dx*RC-Dy*RS),dy=Math.abs(Dx*RS+Dy*RC);
+ V.s=Math.max(0.35,Math.min(1.1,(W-100)/(dx||1),(H-sh-170)/(dy||1)));const o=wOff(0,(sh-50)/2,V.s);V.x=(b.q[0]+ME.q[0])/2+o[0];V.y=(b.q[1]+ME.q[1])/2+o[1];req();}
 $("zLoc").onclick=()=>{wantCenter=true;if(ME&&watching){wantCenter=false;showNearest();return;}
  try{navigator.geolocation.watchPosition(p=>{ME={q:P(p.coords.latitude,p.coords.longitude),acc:p.coords.accuracy};watching=true;if(wantCenter){wantCenter=false;showNearest();}req();},e=>{toast(e.code==1?"Lokacija nije dozvoljena. Uključi je u podešavanjima preglednika.":"Lokacija trenutno nije dostupna.");},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});}catch(e){toast("Lokacija nije dostupna na ovoj stranici.");}};
 // ===== boot =====
