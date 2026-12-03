@@ -1,0 +1,22 @@
+name: Zgrade iz OpenStreetMap-a
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/buildings.py
+      - .github/workflows/buildings.yml
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/buildings.py
+      - name: Sačuvaj buildings.txt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add buildings.txt
+          git diff --cached --quiet || git commit -m "Zgrade iz OSM-a (automatski)"
+          git push
