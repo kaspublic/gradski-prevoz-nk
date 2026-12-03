@@ -1794,14 +1794,14 @@ function draw(){const c=ctx();g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#f3f1
  g.globalAlpha=1;
  g.textBaseline="middle";
  const label=(t,x,y,font,col,halo=3)=>{g.font=font;const w=g.measureText(t).width;if(hit(x-w/2-2,y-9,w+4,18))return;g.lineWidth=halo;g.strokeStyle="rgba(255,255,255,.95)";g.lineJoin="round";g.textAlign="center";g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);};
- if(st.sel){const p=STOPS.find(p=>p.id==st.sel.id&&p.line==st.sel.l);if(p){const[x,y]=p.xy||stopXY(p);label(NM[p.id],x,y-rS-16,"500 14px Roboto,system-ui,sans-serif","#202124",4);}}
+ if(st.sel){const p=STOPS.find(p=>p.id==st.sel.id&&p.line==st.sel.l);if(p){const[x,y]=p.xy||stopXY(p);label(NM[p.id],x,y-rS-17,"500 15px Roboto,system-ui,sans-serif","#202124",4);}}
  // buses
  for(const r of TR[c.dt]){if(!st.lineOn[r.l])continue;const b=busPos(r,c.t);if(!b)continue;const q=at(r.l,b.d);const x=SX(q),y=SY(q);g.globalAlpha=alpha(r.l);
   const qa=at(r.l,b.d-8),qb=at(r.l,b.d+8);const ha=Math.atan2(SY(qb)-SY(qa),SX(qb)-SX(qa));g.save();g.translate(x,y);g.rotate(ha);g.beginPath();g.moveTo(21,0);g.lineTo(9,-8);g.lineTo(9,8);g.closePath();g.fillStyle=COL[r.l];g.strokeStyle="#fff";g.lineWidth=2;g.lineJoin="round";g.stroke();g.fill();g.restore();g.beginPath();g.arc(x,y,13,0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(x,y,11,0,7);g.fillStyle=COL[r.l];g.fill();
   g.fillStyle="#fff";g.font="700 11px Roboto,system-ui,sans-serif";g.textAlign="center";g.fillText(r.l,x,y+.5);if(alpha(r.l)==1)hit(x-13,y-13,26,26);}
  g.globalAlpha=1;
  if(ME){const x=SX(ME.q),y=SY(ME.q);const ra=Math.max(9,ME.acc*V.s);if(ra<400){g.beginPath();g.arc(x,y,ra,0,7);g.fillStyle="rgba(26,115,232,.13)";g.fill();}g.beginPath();g.arc(x,y,9,0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(x,y,6.5,0,7);g.fillStyle="#1a73e8";g.fill();hit(x-9,y-9,18,18);}
- if(s>0.45){for(const p of STOPS){if(!st.lineOn[p.line]||alpha(p.line)<1)continue;if(st.sel&&st.sel.id==p.id&&st.sel.l==p.line)continue;const[x,y]=p.xy||stopXY(p);if(x<0||x>W||y<0||y>H)continue;label(NM[p.id],x,y-rS-11,"500 12px Roboto,system-ui,sans-serif","#3c4043");}}
+ if(s>0.45){for(const p of STOPS){if(!st.lineOn[p.line]||alpha(p.line)<1)continue;if(st.sel&&st.sel.id==p.id&&st.sel.l==p.line)continue;const[x,y]=p.xy||stopXY(p);if(x<0||x>W||y<0||y>H)continue;label(NM[p.id],x,y-rS-12,"500 13px Roboto,system-ui,sans-serif","#3c4043");}}
  for(const p of POIS){if(!poiOn(p))continue;if(!p.big&&s<1.2)continue;const x=SX(p.q),y=SY(p.q);if(x<0||x>W||y<0||y>H)continue;g.font=(p.big?"500 12px":"11px")+" Roboto,system-ui,sans-serif";const w=g.measureText(p.n).width;if(hit(x+7,y-8,w+4,16))continue;g.textAlign="left";g.lineWidth=3;g.strokeStyle="rgba(255,255,255,.95)";g.strokeText(p.n,x+8,y);g.fillStyle=PC[p.c];g.fillText(p.n,x+8,y);}
  for(const a of AREALBL){const x=SX(a.q),y=SY(a.q);if(x<0||x>W||y<0||y>H)continue;if(s<0.15&&a.t!="Centar")continue;label(a.t,x,y,"500 "+(s>0.4?14:13)+"px Roboto,system-ui,sans-serif","#5f6368");}
  dirty=false;}
