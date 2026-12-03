@@ -1,0 +1,109 @@
+{
+"version": 0.6,
+"generator": "Overpass API 0.7.62.11 87bfad18",
+"osm3s": {
+"timestamp_osm_base": "2026-12-03T19:25:49Z",
+"copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+},
+"elements": [
+{
+"type": "node",
+"id": 7367566086,
+"lat": 42.7852187,
+"lon": 18.9401845,
+"tags": {
+"addr:street": "Partizanski Put",
+"amenity": "school",
+"name:cnr": "OŠ \"Braća Ribar\"",
+"name:cnr-Cyrl": "ОШ \"Браћа Рибар\"",
+"name:cnr-Latn": "OŠ \"Braća Ribar\"",
+"name:sr": "ОШ \"Браћа Рибар\"",
+"name:sr-Latn": "OŠ \"Braća Ribar\""
+}
+},
+{
+"type": "node",
+"id": 11985888372,
+"lat": 42.7743021,
+"lon": 18.9449793,
+"tags": {
+"amenity": "driving_school"
+}
+},
+{
+"type": "way",
+"id": 207571567,
+"center": {
+"lat": 42.7734476,
+"lon": 18.9508454
+},
+"tags": {
+"highway": "residential",
+"name": "Novice Cerovića",
+"name:cnr": "Novice Cerovića",
+"name:cnr-Cyrl": "Новице Церовића",
+"name:cnr-Latn": "Novice Cerovića",
+"name:sr": "Новице Церовића",
+"oneway": "yes"
+}
+},
+{
+"type": "way",
+"id": 233666370,
+"center": {
+"lat": 42.7760111,
+"lon": 18.9463322
+},
+"tags": {
+"addr:city": "Niksic",
+"addr:housenumber": "7",
+"addr:postcode": "81400",
+"addr:street": "Skadarska",
+"amenity": "school",
+"building": "yes",
+"building:levels": "3",
+"name": "OŠ \"Olga Golović\"",
+"name:cnr": "OŠ \"Olga Golović\"",
+"name:cnr-Cyrl": "ОШ \"Олга Головић\"",
+"name:cnr-Latn": "OŠ \"Olga Golović\"",
+"name:sr": "ОШ \"Олга Головић\"",
+"name:sr-Latn": "OŠ \"Olga Golović\"",
+"opening_hours": "Mo-Fr 08:00-19:00",
+"website": "https://www.facebook.com/os.golovic"
+}
+},
+{
+"type": "way",
+"id": 386806943,
+"center": {
+"lat": 42.7800443,
+"lon": 18.9490883
+},
+"tags": {
+"amenity": "school",
+"building": "yes",
+"building:levels": "2",
+"name": "Muzička škola \"Dara Čokorilo\"",
+"outdoor_seating": "no"
+}
+},
+{
+"type": "way",
+"id": 386822902,
+"center": {
+"lat": 42.7817763,
+"lon": 18.94186
+},
+"tags": {
+"amenity": "school",
+"building": "yes",
+"name": "Gimnazija \"Stojan Cerović\"",
+"name:cnr": "Gimnazija \"Stojan Cerović\"",
+"name:cnr-Cyrl": "Гимназија \"Стојан Церовић\"",
+"name:cnr-Latn": "Gimnazija \"Stojan Cerović\"",
+"name:sr": "Гимназија \"Стојан Церовић\"",
+"name:sr-Latn": "Gimnazija \"Stojan Cerović\""
+}
+}
+]
+}
