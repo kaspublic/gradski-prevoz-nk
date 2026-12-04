@@ -1506,7 +1506,7 @@ dalm 42.781940 18.944620 4939
 centro 42.780834 18.948414 5278
 ratko 42.780172 18.951570 5547
 jbt 42.778423 18.956452 5996
-dif 42.776407 18.959947 6359
+dif 42.775383 18.961735 6940
 teh 42.773463 18.960228 7087
 vprol 42.772600 18.952738 7707
 stanica 42.770436 18.946162 8322</script>
@@ -1881,7 +1881,7 @@ let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();in
 function infoHtml(){let h=`<div class="info"><p><b>Neslužbena stranica</b> za lakše praćenje gradskih linija 22 i 23 u Nikšiću.</p>`+
  `<p>Autobusi na mapi i odbrojavanje su <b>procjena prema redu vožnje</b>, a ne stvarna GPS lokacija autobusa. Moguća su kašnjenja.</p>`;
  if(!STANDALONE){if(instEv)h+=`<button class="btn" id="inst">Dodaj na početni ekran</button>`;else if(IOS)h+=`<p><b>Na početni ekran:</b> u Safariju dodirni Podijeli, pa „Dodaj na početni ekran“.</p>`;else h+=`<p><b>Na početni ekran:</b> u meniju preglednika (⋮) izaberi „Dodaj na početni ekran“ ili „Instaliraj aplikaciju“.</p>`;}
- h+=`<p>Red vožnje: AS Nikšić. Mapa: © OpenStreetMap saradnici. Ažurirano: 3. 12. 2026.</p></div>`;return h;}
+ h+=`<p>Red vožnje: AS Nikšić. Mapa: © OpenStreetMap saradnici. Ažurirano: 4. 12. 2026.</p></div>`;return h;}
 function setHd(t,sub,x){$("ttl").innerHTML=esc(t)+(sub?`<span class="sm">${sub}</span>`:"");$("x").hidden=!x;}
 function renderSheet(){const c=ctx();const bd=$("bd");
  if(st.view=="stop"){const s=st.sel;const other=[...lineOf[s.id]].filter(x=>x!=s.l);setHd(NM[s.id],`<span class="lb l${s.l}" style="transform:scale(.85);vertical-align:-2px">${s.l}</span> Linija ${s.l} · ${LINES[s.l].to}`,true);bd.hidden=false;bd.innerHTML=stopHtml(s.id,c,s.l)+(other.length?`<p class="note">Ista stanica postoji i na liniji ${other[0]}, posebno na mapi.</p>`:"");}
